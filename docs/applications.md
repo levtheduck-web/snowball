@@ -1,8 +1,8 @@
 # Free compute applications (drafts, 2026-12-27, for the lead to check before sending)
 
-Nothing has been sent. Parts in [BRACKETS] are for the lead to fill in. Never add a payment card on either site.
+Nothing has been sent. All fields are filled in; the lead submits. Never add a payment card on either site.
 
-## 1. CloudRift AI Grant (deadline 2026-12-31, reviewed every two weeks)
+## 1. CloudRift AI Grant (deadline 2026-12-31, reviewed every two weeks): https://cloudrift.ai/ai-grant#apply
 Form fields: links, 3-5 sentence description, GPUs needed, amount ($100-1,000), past work (optional).
 Condition: mention CloudRift when the work is published.
 
@@ -15,11 +15,13 @@ grow over training? We plant 200 invented towns with randomly assigned amounts o
 ~100M words of child-directed speech, children's books and Simple English Wikipedia, train a 20M-parameter GPT from
 scratch, and measure how fast it learns new facts about each town at several points in training. The analysis plan
 is frozen before any main run, and a negative result will be published just as fully as a positive one.
-We need about 60 GPU-hours on one RTX 4090 or RTX PRO 6000 for the main study (3-5 training seeds, 4-8 checkpoints
-each, probes at every checkpoint); today this runs on Kaggle's free T4s and would take about two weeks of quota.
+With the grant we would run the main study on an RTX 4090 (about 20 hours, roughly $10 at $0.36/hr) and the three
+pre-registered follow-up experiments (about $30 more), and fine-tune an open 27B assistant model (Qwen 3.5, Apache 2.0)
+in full precision on an RTX PRO 6000, which today's free notebooks cannot fit (about 15 hours, roughly $30). Everything
+is published openly, with CloudRift credited.
 
-**GPUs:** 1 x RTX 4090 (or RTX PRO 6000)
-**Amount:** $300 [adjust after the pilot timing; the pilot measures exactly how many hours one seed takes]
+**GPUs:** RTX 4090 (Snowball), RTX PRO 6000 (27B fine-tune)
+**Amount:** $150 (about $70 of planned work at CloudRift's listed prices, plus room for reruns, since a pilot can fail and need repeating)
 **Past work:** https://glitchbox-games.github.io (browser games), https://github.com/levtheduck-web/snowball
 
 ## 2. AMD Developer Cloud complimentary credit (via the AMD AI Developer Program)
