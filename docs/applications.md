@@ -20,6 +20,9 @@ pre-registered follow-up experiments (about $30 more), and fine-tune an open 27B
 in full precision on an RTX PRO 6000, which today's free notebooks cannot fit (about 15 hours, roughly $30). Everything
 is published openly, with CloudRift credited.
 
+**Short version for the form (5 sentences):**
+Snowball is an open, pre-registered experiment testing whether a small language model's learning speeds up the way a child's does. We plant 200 invented towns with random amounts of background knowledge into 100M words of child-directed text, train a GPT from scratch, and measure whether new facts that fit a town's background get easier to learn, faster and faster, the more the model already knows. The analysis plan is frozen before any main run, and a negative result will be published as fully as a positive one. We need an RTX 4090 for the main study and follow-ups (about $40), and an RTX PRO 6000 to fine-tune an open 27B assistant model in full precision, which free notebooks cannot fit (about $30). Everything is published openly on GitHub, with CloudRift credited.
+
 **GPUs:** RTX 4090 (Snowball), RTX PRO 6000 (27B fine-tune)
 **Amount:** $150 (about $70 of planned work at CloudRift's listed prices, plus room for reruns, since a pilot can fail and need repeating)
 **Past work:** https://glitchbox-games.github.io (browser games), https://github.com/levtheduck-web/snowball
