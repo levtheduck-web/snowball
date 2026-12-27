@@ -203,3 +203,10 @@ Append-only. Each entry: date, session id, what was decided or found, in plain w
 - Fix (implementation only, no change to the pre-registered analysis): batches sized by length (<= 1536 tokens, <= 32
   rows) and the softmax taken only over the continuation rows. A check confirms every score is identical whatever the
   batch size. Re-sent the same day.
+
+## 2026-12-27 evening: two more free chip lanes
+- The lead is signed in to Google Colab, Lightning AI and Saturn Cloud (no card). Kaggle's 2 slots are busy (main_s0, teacher).
+- Reading study: the same packed script as the Kaggle kernel (with the memory fix) runs as a Colab notebook on a T4
+  (~/Desktop/snowball-reading-colab.ipynb); only the output folder differs. The Kaggle retry stays as a backup.
+- Chain study: moved to Lightning AI as a notebook (~/Desktop/snowball-chain-lightning.ipynb), same packed script;
+  its Kaggle retry loop was stopped so it is not run twice.
