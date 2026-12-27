@@ -93,8 +93,12 @@ def upload_dataset(folder, slug, title):
     raise SystemExit(f"dataset {slug} not ready after 30 min")
 
 
+def slug(plan):
+    return plan.replace("_", "-")      # Kaggle turns "_" into "-" in a notebook's address (main_s0 -> main-s0)
+
+
 def kernel_ref(plan):
-    return f"{username()}/snowball-{plan}"
+    return f"{username()}/snowball-{slug(plan)}"
 
 
 def push(plan, with_state):
@@ -104,8 +108,8 @@ def push(plan, with_state):
     os.makedirs(k)
     src = open(os.path.join(ROOT, "kaggle", "runner.py")).read().replace('PLAN_NAME = "__PLAN__"', f'PLAN_NAME = "{plan}"')
     open(os.path.join(k, "runner.py"), "w").write(src)
-    sources = [f"{user}/snowball-bundle"] + ([f"{user}/snowball-state-{plan}"] if with_state else [])
-    json.dump({"id": f"{user}/snowball-{plan}", "title": f"snowball-{plan}", "code_file": "runner.py",
+    sources = [f"{user}/snowball-bundle"] + ([f"{user}/snowball-state-{slug(plan)}"] if with_state else [])
+    json.dump({"id": f"{user}/snowball-{slug(plan)}", "title": f"snowball-{slug(plan)}", "code_file": "runner.py",
                "language": "python", "kernel_type": "script", "is_private": True, "enable_gpu": True,
                "enable_internet": False, "machine_shape": "NvidiaTeslaT4", "dataset_sources": sources,
                "competition_sources": [], "kernel_sources": [], "model_sources": []},
@@ -135,7 +139,7 @@ def save_state(plan, d):
     shutil.rmtree(s, ignore_errors=True)
     shutil.copytree(os.path.join(d, "out"), s)
     json.dump({"plan": plan}, open(os.path.join(s, "snowball_state.json"), "w"))
-    upload_dataset(s, f"snowball-state-{plan}", f"snowball-state-{plan}")
+    upload_dataset(s, f"snowball-state-{slug(plan)}", f"snowball-state-{slug(plan)}")
 
 
 def run_plan(plan, max_sessions):
