@@ -1,0 +1,68 @@
+# Lab notebook
+
+Append-only. Each entry: date, session id, what was decided or found, in plain words.
+
+## 2026-12-26 (da0ac3) Setup
+- Machine: Apple A18 Pro laptop chip, 8 GB memory, Apple GPU usable by PyTorch (MPS). Only 23 GB disk free.
+  What that means: fine for data prep, tests and tiny smoke runs; the ~20M-parameter model on ~10M words is
+  possible locally but slow; the main study must run on Kaggle.
+- Disk budget: keep raw + cleaned data under ~3 GB; checkpoints go to Kaggle, not this laptop.
+- Python 3.12 virtual environment in `.venv` with torch 2.16, numpy, pytest.
+- Work split between three Claude sessions (see README.md).
+
+## 2026-12-26 (f86cbd) Ownership change
+- Sessions 497e34 and 89cea5 closed without writing anything. f86cbd takes over the town-world generator,
+  the overlap/leak checks, prior research and the pre-registration draft (agreed with da0ac3).
+- Until the lead approves CHECKPOINT 0: only read-only prior research. No generator templates until the lead
+  answers whether hand-written template and word lists are allowed under rule 2.
+
+## 2026-12-26 (f86cbd) Prior research, first pass
+- Draft in `docs/prior_research.md` (abstracts only so far; nobody has read the full text yet).
+- No controlled study found that randomizes how much a model knows per entity and tracks whether new fitting
+  facts get easier *more and more* over training. PLAUSIBLE gap, not yet proven novel.
+- Closest: "Latent Knowledge as a Predictor of Fact Acquisition" (fine-tuning, real data: known things learned faster)
+  and Zucchet et al. 2025 (facts plateau before they are learned; early probes may learn nothing).
+- Design warning from Allen-Zhu & Li 3.1: facts need varied wordings in the planted data, or the model stores them
+  but can't answer quizzes about them. Several templates and orderings per fact are needed.
+
+## 2026-12-26 (da0ac3) Phase 1 data
+- Lead said "start" = CHECKPOINT 0 approved. Rule-2 question (are hand-written templates and word lists OK?) not answered;
+  working assumption: yes, because the brief lists "templates, generators" as allowed. To confirm at CHECKPOINT 1.
+- Child speech: reused the TinyDialogues CHILDES download already in ~/kid-ai (same URL as the brief).
+  After removing speaker labels and separators it is **16.2M words** (4.16M utterances), not the ~24M in the brief;
+  the 24M figure counted the labels and separators as words. Validation file (2.8M words) kept apart.
+- Simple English Wikipedia: Hugging Face `wikimedia/wikipedia` 20231101.simple (plain text). After dropping headings,
+  lists, tables and reference sections: **29.5M words**. Spot-checked what is dropped: almost all tables/lists/links.
+- Children's books: downloading from the Gutenberg mirror gutenberg.pglaf.org (Gutenberg asks robots to use mirrors),
+  children's bookshelves first, then "Juvenile fiction", until ~100M words total. Books will be ordered easiest first
+  (reading-grade estimate) so the curriculum goes speech -> easy books -> harder books -> encyclopedia.
+- Insertion script (data/prep/build_curriculum.py) puts each planted town sentence at a fixed fraction of the word stream,
+  same schedule for every town; `--keep` makes the smaller pilot slice by keeping every k-th block of 1,000 lines from
+  each source, so the pilot has the same mix and order.
+
+## 2026-12-26 (da0ac3) κ method, model, laptop speed
+- Read Frank's own lab journal (github.com/mcfrank/acceleration). Their language-model κ ≈ 1.2 comes from a "ladder":
+  separate models trained to the end on growing amounts of data, not from snapshots of one run. Snapshots of one run
+  give a different number (≈ 0.74 in their journal). Details and what it means for us: docs/kappa_method.md.
+  Needs a decision in the pre-registration.
+- Baseline model written (models/gpt.py): 8 layers, width 384, 20.6M parameters, 16,384-token vocabulary, context 256.
+  Tokenizer script ready (training/tokenizer.py, our own byte-level BPE trained on the base reading only, so town names
+  get no special treatment). 12 tests pass.
+- Laptop speed, random data, bf16: ~6,900 tokens/s. That means ~31 min for a 10M-word pilot (before probes) and
+  ~5 h for the full 100M words. Main runs therefore go to Kaggle.
+
+## 2026-12-26 (f86cbd) Town world built, checks pass, pre-registration drafted
+- Town world: 200 invented towns. Each has 8 traits (economy, landscape, climate, food, festival, founder, water,
+  transport), each picked at random from 5 options. Each trait comes with 4 background facts (32 in total). A town's
+  dose (0-32, every value used 6-7 times) is how many of those 32 get planted. Every town gets exactly 256 sentences;
+  missing facts are replaced by harmless filler ("In Gofar, my uncle lost a glove at dusk.").
+- Probe facts per town: up to 4 reworded (seen facts, new wording), 8 fitting (a fishing town's children collect
+  shells), 8 unrelated (the mayor's dog is named Rex). Every quiz is a 5-way choice.
+- Checks (generators/checks.py) caught two real problems while I built it: a wording ("carts leave loaded with...")
+  contained the answer to another question, and "leaves home" contained an answer word. Both fixed; there's now a
+  rule that no wording may contain any answer word. 16 unit tests pass, including ones that plant leaks on purpose.
+- Design problem found: if town sentences are spread over all of training, richer towns' advantage will grow over
+  training just because their facts are still being read, not because the model learns better. That fakes a
+  snowball. Proposed fix: plant everything in the first 20% (decision D1 in PREREGISTRATION.md, for the lead).
+- Quiz scoring corrected for answer length and frequency by comparing against 5 never-used control town names.
+- PREREGISTRATION.md drafted (not frozen); four open decisions D1-D4 for CHECKPOINT 1.

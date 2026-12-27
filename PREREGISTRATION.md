@@ -1,4 +1,194 @@
 # Pre-registration (DRAFT, not frozen)
 
 Owner of the draft: session f86cbd. Frozen only after the project lead approves at CHECKPOINT 1.
-After freezing, changes go in a dated "Amendments" section with a reason.
+After freezing, changes go in a dated "Amendments" section at the end, with a reason. Nothing in the project
+may edit this file automatically (rule 7).
+
+Items marked **[DECISION]** need the lead's choice before freezing. Items marked **[PILOT]** are fixed by a rule
+written here and applied once, from pilot data, before any main run. The resulting values are then added as an amendment.
+
+---
+
+## 1. Question and the one main test
+
+**Question.** Does a small GPT-style model trained from scratch show "accelerating returns" for knowledge:
+does knowing more about a thing make new, related facts about it easier to learn, and does that advantage
+**grow over training**?
+
+**Main test (H1), plain model only:** the **Snowball Index** for **fitting** facts is positive. The index is the
+dose × training-progress interaction on how fast probe items are learned (section 5.1).
+"Richer towns are easier at one checkpoint" alone does **not** count; the advantage must grow.
+
+A result on the plain model counts whatever happens with the add-ons.
+
+## 2. The town world (frozen materials)
+
+- Generator: `generators/towns.py`; word lists and templates: `generators/world_spec.py` (hand-written by us,
+  filled in by the program; no AI-model output; **[DECISION D4]** the lead confirms this reading of rule 2).
+- Seed **20261226**, 200 towns. Names: 2-3 invented syllables, absent from every curriculum file (checked).
+- 8 **facets** (economy, landscape, climate, food, festival, founder, water, transport), each with 5 values,
+  drawn at random and independently per town.
+- 32 **background relations** (4 per facet). A town's facet value fixes all 4 answers.
+- **Dose** = number of the 32 background facts planted for a town: 0-32, balanced (each value used 6 or 7
+  times), random order. Which facts are planted is a random subset.
+- **Equal exposure:** every town gets 32 slots × 8 sentences = **256 mentions**. A planted fact gets 8 distinct
+  wordings (2 phrasings × 4 frames). An unplanted slot gets 8 fact-free filler sentences in the same frames
+  ("In Gofar, my uncle lost a glove at dusk."). Total planted text: 51,200 sentences, 629,085 words.
+- **Schedule:** mention *k* of every town sits in the *k*-th equal slice of the planting span, at a random
+  point inside the slice. The span is **[DECISION D1]**, below.
+- Saved: `facts/world.json`, `facts/assignments.csv` (randomization table), `facts/planted.jsonl`,
+  `facts/probe_items.jsonl`, `facts/background_quiz.jsonl`. The SHA-256 of each is recorded here at freeze.
+
+### Probe items (three tiers, every quiz a 5-way choice, chance = 20%)
+| Tier | Per town | What it is |
+|---|---|---|
+| Reworded (positive control) | min(4, dose) | a planted background fact, taught in a new phrasing |
+| Fitting (main test) | 8, one per facet | a new fact that follows from the facet value in the real world (fishing town → children collect *shells*) and shares no content word with any background text |
+| Unrelated (secondary) | 8 | a new fact with a random answer, unrelated to the facets (the mayor's dog is named *Rex*) |
+
+For fitting items, **support** = how many of that facet's 4 background facts were planted (0-4). It is used only in exploratory analysis.
+Each item has 2 probe-teaching sentences (probe frames) and 3 held-out quiz wordings (quiz frames + a phrasing
+never used for teaching). 3,933 items in total.
+
+### Checks that must pass before any training run (`python -m generators.checks`, exit 0)
+Equal mention counts; fact sentences = dose × 8 for every town; no answer word inside any template; fitting and
+unrelated items share no content word with their town's planted text (a match = equal words, one word starting
+with the other at ≥4 letters, or the same first 5 letters); no probe or quiz wording in the planted text; no
+fitting/unrelated answer and no unplanted background answer in the town's planted text; no town name in any
+curriculum file. Unit tests: `tests/test_world.py`.
+
+## 3. Curriculum and model
+
+- Order: CHILDES (child-age order, 16.2M words) → Gutenberg children's books (easiest first) → Simple English
+  Wikipedia (29.5M), about 100M words in total (data/README.md). Planted lines are inserted by `data/prep/build_curriculum.py`.
+- Tokenizer: our own byte-level BPE, 16,384 tokens, trained on the curriculum without the planted text (training/tokenizer.py).
+- Model: GPT-style decoder, 8 layers, width 384, context 256, 20.6M parameters (models/gpt.py).
+- Main training: **AdamW** (β 0.9/0.95, weight decay 0.1), peak LR 6e-4, 1% warm-up then cosine to 10%, batch
+  ~64k tokens, bf16, **one pass** over the curriculum. Same for every seed and every add-on.
+  **[PILOT]** If the pilot loss rises for >5% of training (divergence), the LR is halved once, before freezing.
+
+## 4. The probe (identical at every checkpoint, for every model)
+
+- **Checkpoints:** 4 by default, at 10 / 25 / 50 / 100% of main-training tokens (adjusted by D1).
+  **[PILOT]** Use the largest count from {4, 6, 8} for which the full main study fits the compute budget (D3).
+  Extra checkpoints are spaced evenly in log(tokens) between the first and the last.
+- At each checkpoint, a throwaway copy of the model is trained on **all probe items at once**.
+  - Optimizer: AdamW, fresh state, **constant LR 3e-4**, weight decay 0, batch 32 sequences.
+  - Each batch: 16 probe sentences (sampled uniformly from all items' teaching sentences) + 16 lines from a **fixed
+    replay buffer** of 4,096 curriculum lines (drawn once with seed 1, identical for every checkpoint and model).
+  - Quiz at step 0 (before teaching) and then every **20 steps**; step cap **[PILOT]** (rule below).
+- **Quiz scoring (per item, per quiz wording).**
+  - For each of the 5 choices, compute the summed log-probability of " " + choice after the quiz prefix.
+  - Subtract the same choice's summed log-probability after the same prefix with the town name replaced by a
+    **control name**: one of 5 extra names made by the same generator, never planted and never taught.
+    This removes the bias from answer length and frequency.
+  - The calibrated score is s(choice) = log p(choice | prefix) − mean over the control names of log p(choice | control prefix).
+  - The quiz wording is correct if the right answer has the highest s.
+  - The item **passes a quiz** if it is correct on at least 2 of its 3 quiz wordings.
+- **Learned** = passed two quizzes in a row. Cost = 6 × parameters × probe tokens processed up to the second
+  of those two quizzes. With equal model size this is proportional to steps; FLOPs are kept for the add-ons.
+- Items not learned by the step cap are **right-censored at the cap**, not dropped.
+- **[PILOT] step cap:** the smallest of {500, 1000, 2000, 4000} steps at which ≥80% of **unrelated** items are
+  learned at the pilot's last checkpoint.
+- Also logged at each checkpoint (no extra teaching): zero-shot accuracy on the 32 × 200 background quiz
+  (`background_quiz.jsonl`), with the same scoring rule.
+
+## 5. Analysis
+
+### 5.1 Main test: Snowball Index (fitting tier, plain model)
+- Survival model (Cox proportional hazards) of time-to-learned, in probe steps, censored at the cap.
+- Predictors: dose (0-32, centred, per 10 facts), progress (log2 of main-training tokens at the checkpoint,
+  centred) and **dose × progress**. Strata: relation × seed. Standard errors are robust, clustered by town.
+- **Snowball Index** = the dose × progress coefficient. A positive index means the learning-speed advantage of richer towns grows with each doubling of training.
+- Inference: a **permutation test**. Shuffle the dose labels across towns 2,000 times, refitting each time.
+  The p-value is two-sided.
+- **H1 is supported** if the index is > 0 and the permutation p < 0.05.
+  A negative index with p < 0.05 is reported as "advantage shrinks", not as support.
+- Seeds are pooled in one model, with seed as a stratum. The number of seeds is set in the pilot (section 6).
+
+### 5.2 Positive control (must succeed for any conclusion)
+- (a) Zero-shot background quiz: planted facts are answered more accurately than unplanted ones, and above the 20% chance level.
+- (b) Probe: reworded items are learned faster than unrelated items, measured as a Cox hazard ratio with town-clustered SE, p < 0.05.
+- If the control fails, the probe is declared broken and **no conclusion** is drawn from 5.1.
+
+### 5.3 Secondary tests (stricter bar: Holm-corrected, family α = 0.05)
+1. The Snowball Index for **unrelated** items.
+2. **Fitting minus unrelated**: the tier × dose × progress three-way interaction (same model, both tiers).
+3. Training-axis **κ** compared with 0.74 (section 5.4).
+
+### 5.4 κ for word learning (Frank 2026 method; see docs/kappa_method.md)
+- At every logged main-training checkpoint, compute held-out surprisal for each CDI word (`cdi_words.txt`, MIT),
+  using the readout in github.com/mcfrank/acceleration.
+- Fit a per-word sigmoid in log10(tokens). κ = 0.434 / ParamScale.
+- This gives the **training-axis κ**. Its published language-model reference is **≈ 0.74**. The ≈ 1.2 in the brief
+  comes from a ladder of separately trained models (development-axis κ), so it is **not** the comparison for our number.
+  Children ≈ 10-13. **[DECISION D2]** confirm that we compare with 0.74. A ladder is optional, only if quota is left.
+- Before any statement about curve shape, apply the calibrated test from "When a Learning Curve Bends, Who Bent It?" (NeurIPS 2026).
+
+### 5.5 Exploratory (labelled exploratory, no claims)
+Support (0-4) instead of dose; per-facet indexes; zero-shot fitting accuracy before any teaching; forgetting
+of background facts across checkpoints.
+
+## 6. Pilot (Phase 2) and its gate
+
+Plain model, ~10M-word slice of the curriculum (same mix and order) plus **all** planted sentences, 1 seed.
+The probe runs at 2 checkpoints (50% and 100% of the pilot), plus one early probe (10%) to see whether anything can be learned that early.
+
+Note on density: towns are ~6% of the pilot text but ~0.6% of the main run. Passing the pilot does not guarantee the
+effect survives at the lower density (see the main-run check below).
+
+**Gate (all must pass before main runs):**
+- G1. The positive control 5.2(a) holds at the pilot's last checkpoint, and town-level zero-shot background
+  accuracy rises with dose (Spearman ρ > 0, p < 0.05).
+- G2. Positive control 5.2(b) holds.
+- G3. Measured time per main run + probes × checkpoints × seeds fits the compute budget **[DECISION D3]**.
+- Fallbacks, in order, if G1 or G2 fails: (1) more mentions per fact (8 → 16: each wording twice), (2) the next
+  model size up (12 layers, width 512). Then report to the lead.
+
+**Power check (sets the number of seeds).** From the pilot's fitted model, simulate main-study datasets in which the true
+Snowball Index equals the smallest effect worth detecting. That effect is defined as: the dose advantage at the
+last checkpoint is 1.5× the advantage at the first. Choose the smallest number of seeds from {3, 4, 5} that gives ≥80% power.
+If more than 5 are needed, report to the lead.
+
+**Main-run check:** if the main run's first-checkpoint background quiz shows no dose effect (G1 test, p ≥ 0.05),
+apply fallback (1) before continuing, and record it as an amendment.
+
+## 7. Interpretation table (written before any data)
+
+If the positive control fails: the probe is broken and nothing below applies.
+
+| Fitting index | Unrelated index | Meaning |
+|---|---|---|
+| > 0, significant | not significant | **Snowball through knowledge**: richer background makes fitting facts increasingly easier; knowledge acts as scaffolding. |
+| > 0, significant | > 0, significant | Richer towns get easier for **any** new fact. Familiarity-like rather than knowledge-specific (exposure was equalized, so it isn't raw familiarity). The 5.3(2) difference decides whether fitting is special. |
+| not significant | not significant | **No snowball** in the plain model. A real negative result (if the control passed and power was adequate). |
+| not significant | > 0, significant | Unexpected; reported as is, with no snowball claim. |
+| < 0, significant | any | The advantage **shrinks** over training (e.g. forgetting or interference); reported as such. |
+
+| κ (training-axis) | Meaning |
+|---|---|
+| CI includes ~0.74 | Word learning like other language models: no acceleration. |
+| Clearly above 0.74, below ~10 | More acceleration than reference language models, still far from children. |
+| In the 10-13 range | Child-like acceleration. An extraordinary claim; requires the calibrated curve test and every seed to agree. |
+
+## 8. Add-ons (Phase 4b; each pre-registered here before its run)
+Flashcards, growing brain, looped depth. Each is compared with the plain model on the Snowball Index (fitting) at
+**α = 0.01, Holm-corrected across the three**, at equal compute (FLOPs).
+
+## 9. Open decisions for the lead (CHECKPOINT 1)
+
+- **D1. When town sentences appear.** The brief spreads them evenly over all of training. Problem: at the 10%
+  checkpoint a town has had only ~10% of its mentions. A growing advantage for richer towns would then appear
+  automatically, because the background is still being read, even if the model's learning never speeds up.
+  Options:
+  (a) Even spread, as in the brief, with the measured background-quiz accuracy added as a control.
+  (b) Plant everything in the first 20% of training (`--plant-span 0.2`), and probe at 25 / 50 / 75 / 100%. The knowledge is then fixed and only the learner changes.
+  Forgetting would work *against* a snowball, so a positive result is more convincing.
+  **Recommendation: (b).**
+- **D2. κ comparison number:** 0.74 (training-axis), not 1.2. **Recommendation: yes.**
+- **D3. Compute budget** for the main study, in Kaggle GPU hours (free tier ≈ 30 h/week).
+  **Recommendation: at most 60 h (about 2 weeks) for the plain model.**
+- **D4. Rule 2:** hand-written templates and word lists, filled in by our program. **Recommendation: allowed.**
+
+## Amendments
+(none yet)
