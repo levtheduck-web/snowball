@@ -3,8 +3,8 @@
 ## What happened
 - Pilot (20.6M model, 8 mentions): background quiz 19.0% (chance 20%), no dose effect. Gate FAIL (G1, G2).
 - Fallback 2 (46M model, 16 mentions): background quiz 19.9%, no dose effect. Gate FAIL.
-- Fallback 1 (20.6M model, 16 mentions): queued/running; expected to fail the same way (it is still the
-  pre-registered next step, so it runs and is reported).
+- Fallback 1 (20.6M model, 16 mentions): background quiz 19.0%, no dose effect. Gate FAIL (07:44).
+  Measured cost with the fast quiz: 5.6 GPU-hours per seed (was 13.3).
 
 ## Why (PLAUSIBLE, from the training logs)
 Every pilot gets only ~240 learning steps (10M words at ~64k tokens per step) and ends at a loss of ~6.4.
