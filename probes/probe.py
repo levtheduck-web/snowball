@@ -17,7 +17,7 @@ Quiz defaults follow PREREGISTRATION.md section 4 (draft): quiz every 20 steps, 
 Usage: .venv/bin/python -I probes/probe.py --snapshot runs/pilot_s0/snap_0.250.pt --items facts/probe_items.jsonl \
           --replay data/clean/pilot.txt --out results/pilot/probe_s0_0.250.json
 """
-import argparse, json, os, random, sys, time
+import argparse, math, json, os, random, sys, time
 
 import torch
 
@@ -41,6 +41,18 @@ def pad(seqs, pad_id, ignore=-100):
         x[i, :len(s)] = torch.tensor(s)
         y[i, :len(s) - 1] = torch.tensor(s[1:])
     return x, y
+
+
+def surprise_bits(model, device, seqs, pad_id, batch=256):
+    """Total surprise of each sequence in bits: -sum log2 p(token | earlier tokens), with no teaching (amendment A2, prediction 1).
+    A pure measurement: no gradients, no random numbers, model unchanged."""
+    out = []
+    with torch.no_grad():
+        for b in range(0, len(seqs), batch):
+            x, y = pad(seqs[b:b + batch], pad_id)
+            _, nll = model(x.to(device), y.to(device), reduction="none")
+            out += (nll.view(x.shape).float().sum(1) / math.log(2)).tolist()
+    return out
 
 
 class Quiz:
@@ -189,6 +201,12 @@ def main():
 
     t0 = time.time()
     active = set(range(len(items)))
+    # A2 prediction 1: surprise of each item's teaching sentences before any teaching (mean over its sentences, in bits).
+    sb = surprise_bits(model, a.device, [[eot] + tok.encode(t).ids + [eot] for it in items for t in it["train_texts"]], pad_id) if a.cap else []
+    surprise, k = [], 0
+    for it in items:
+        n = len(it["train_texts"]) if a.cap else 0
+        surprise.append(round(sum(sb[k:k + n]) / n, 3) if n else None); k += n
     first = quiz.run(model, a.device, active, pad_id=pad_id)
     history = {i: [round(first[i], 3)] for i in active}  # quiz at step 0 counts toward "two in a row"
     passed_prev = {i: first[i] > 0.5 for i in active}
@@ -222,7 +240,7 @@ def main():
         "items": [{
             "item_id": it.get("item_id", f'{it["town"]}|{it.get("relation")}'), "town": it["town"],
             "tier": it.get("tier", "background"), "dose": it["dose"], "relation": it.get("relation"),
-            "initial_acc": round(first[i], 3),
+            "initial_acc": round(first[i], 3), "surprise_bits": surprise[i],
             "learned_step": learned.get(i, {}).get("step"), "learned_flops": learned.get(i, {}).get("flops"),
             "censored": i not in learned, "quiz_history": history[i],
         } for i, it in enumerate(items)],

@@ -222,3 +222,33 @@ Flashcards, growing brain, looped depth. Each is compared with the plain model o
   if (1) fails the same gate. If both fail: report to the lead (no further changes made overnight).
 - Everything else as frozen (same gate program, same probe settings, cap 2000 in the pilot).
 
+
+### A2. 2026-12-27 ~11:00 UTC-8 (f25963): two extra predictions ("Snowball Law"), added before any main-run data
+- Reason: the lead asked to test a proposed law: how hard a fact is to learn depends on how surprised the model is by
+  it given what it already knows, and related knowledge may act like a chain reaction with a tipping point.
+  Written before the main run starts, so it is confirmatory; it changes nothing in sections 1-8.
+- New measurement: probes/probe.py also logs `surprise_bits` per item: total -log2 p of each teaching sentence
+  (with end-of-text tokens, as taught) before any teaching, averaged over the item's sentences. A pure measurement:
+  checked to leave every other probe output identical (same snapshot, same seed, old vs new code).
+- P1 and P2, exactly as in analysis/snowball_law.py (its docstring is part of this amendment):
+  P1: higher surprise -> slower learning (Cox, all tiers, strata relation x seed x checkpoint, town-clustered SE).
+  P2: tipping point vs smooth curve for fitting items (AIC, threshold dose c in 4..28 step 2, 200 dose shuffles).
+  "Tipping point" needs AIC(best smooth) - AIC(best threshold) >= 10 with a positive slope; <= -10 means smooth
+  (the strong law fails for this model); otherwise inconclusive. Holm across P1 and P2, family alpha 0.05, separate
+  from section 5.3. No conclusion from either if the positive control (5.2) fails.
+- Known limit, stated now: doses only run 0-32, so a tipping point above 28 cannot be seen.
+- The third prediction (learning by reading, in a pretrained Qwen model) is a separate study with its own
+  pre-registration (docs/reading_study.md), because rule 1 (trained from scratch) covers Snowball.
+
+### A3. 2026-12-27 ~11:00 UTC-8 (f25963): lead chose Option A, the first quarter of the real run is the gate
+- Reason: three pilots failed G1/G2 (A1). All got only ~240 optimizer steps and ended at loss ~6.4, which looks
+  too short to learn facts at all (PLAUSIBLE, docs/decision_pilot_too_short.md). The lead chose Option A on 2026-12-27.
+- Main seed 0 starts with the frozen design: facts/planted.jsonl (8 mentions), the 8x384 model, data/clean/curriculum.txt.
+- Settings from the frozen gate program (analysis/pilot_gate.py on the last pilot, pilot16): **8 checkpoints**
+  (25% to 100%, evenly spaced in tokens), **step cap 4000** (the >= 80% rule was not met by 2000), quiz every 20 steps.
+- Gate: G1 and G2 are tested on main seed 0's **25%** checkpoint (background quiz and probe), with the same
+  functions (g1, g2 in analysis/pilot_gate.py). Pass: seed 0 continues, and the number of seeds is set by the
+  same power check run on seed 0's 25% data. Fail: stop and report to the lead. This replaces the section 6
+  "main-run check" (fallback (1) already failed as a pilot).
+- Hardware: Kaggle T4 x2 (training on one card, probes on the other). Training may move to Kaggle's TPU only if a
+  test shows the same loss path; that would be recorded in LAB_NOTEBOOK.md before use. The plan is otherwise unchanged.
