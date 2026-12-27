@@ -1,0 +1,25 @@
+{
+ "description": "Main study seed 0 (A3: its 25% checkpoint is the gate). Frozen design: 8 mentions, 20.6M model, full curriculum, 8 checkpoints, cap 4000",
+ "data": "curriculum.txt",
+ "cdi": "cdi_contexts.jsonl",
+ "seed": 0,
+ "snapshots": [
+  0.25,
+  0.357,
+  0.464,
+  0.571,
+  0.679,
+  0.786,
+  0.893,
+  1.0
+ ],
+ "train_args": [],
+ "probe_args": [
+  "--cap",
+  "4000",
+  "--quiz_every",
+  "20"
+ ],
+ "session_seconds": 41400,
+ "save_margin_seconds": 900
+}
