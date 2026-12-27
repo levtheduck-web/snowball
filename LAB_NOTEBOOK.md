@@ -196,3 +196,10 @@ Append-only. Each entry: date, session id, what was decided or found, in plain w
   25-100%, cap 4000. The gate (G1, G2 at 25%) is checked as soon as the first session's outputs come back.
 - Not run: kaggle/quizcheck.py (fast vs old quiz on Kaggle). The fast quiz matched the old one to 3.8e-6 on CPU
   and ran in pilot16/pilot16big; quizcheck stays owed and runs when a Kaggle slot is free.
+
+## 2026-12-27 afternoon: reading study crashed (out of memory), fixed, re-sent
+- First Kaggle run loaded Qwen3.5-0.8B fine, then ran out of GPU memory in scoring: 16 long contexts x 248k-word
+  vocabulary of float32 odds at once. No results were produced.
+- Fix (implementation only, no change to the pre-registered analysis): batches sized by length (<= 1536 tokens, <= 32
+  rows) and the softmax taken only over the continuation rows. A check confirms every score is identical whatever the
+  batch size. Re-sent the same day.

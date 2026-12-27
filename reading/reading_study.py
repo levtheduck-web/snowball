@@ -111,25 +111,33 @@ def analyze(d):
 
 
 # ---------- kernel ----------
-def score_all(model, tok, pairs, device, batch=16):
-    """Summed log p (nats) of each continuation given its context; contexts and continuations tokenised separately."""
+def score_all(model, tok, pairs, device, tokens=1536):
+    """Summed log p (nats) of each continuation given its context; contexts and continuations tokenised separately.
+    Batches are sized by length (at most `tokens` per batch) and only the continuation rows get a softmax, so a
+    248k-word vocabulary fits in memory (2026-12-27 fix after an out-of-memory crash; same numbers as before)."""
     import torch
     out = [None] * len(pairs)
     enc = [(tok(c, add_special_tokens=False)["input_ids"] if c else [], tok(x, add_special_tokens=False)["input_ids"]) for c, x in pairs]
     bos = tok.bos_token_id if tok.bos_token_id is not None else tok.eos_token_id
     order = sorted(range(len(pairs)), key=lambda i: len(enc[i][0]) + len(enc[i][1]))
-    for s in range(0, len(order), batch):
-        idx = order[s:s + batch]
+    s = 0
+    while s < len(order):
+        L = 1 + len(enc[order[s]][0]) + len(enc[order[s]][1]); e = s + 1
+        while e < len(order) and (e - s + 1) * (1 + len(enc[order[e]][0]) + len(enc[order[e]][1])) <= tokens and e - s < 32:
+            e += 1
+        idx = order[s:e]; s = e
         seqs = [[bos] + enc[i][0] + enc[i][1] for i in idx]; L = max(map(len, seqs))
         x = torch.full((len(idx), L), tok.pad_token_id or 0, dtype=torch.long); att = torch.zeros_like(x)
         for j, q in enumerate(seqs):
             x[j, :len(q)] = torch.tensor(q); att[j, :len(q)] = 1
         with torch.no_grad():
-            lp = torch.log_softmax(model(input_ids=x.to(device), attention_mask=att.to(device)).logits.float(), -1)
-        for j, i in enumerate(idx):
-            a = 1 + len(enc[i][0]); n = len(enc[i][1])
-            tgt = torch.tensor(enc[i][1], device=lp.device)
-            out[i] = float(lp[j, a - 1:a - 1 + n].gather(1, tgt[:, None]).sum())
+            logits = model(input_ids=x.to(device), attention_mask=att.to(device)).logits
+            for j, i in enumerate(idx):
+                a = 1 + len(enc[i][0]); n = len(enc[i][1])
+                tgt = torch.tensor(enc[i][1], device=logits.device)
+                lp = torch.log_softmax(logits[j, a - 1:a - 1 + n].float(), -1)
+                out[i] = float(lp.gather(1, tgt[:, None]).sum())
+            del logits
     return out
 
 
