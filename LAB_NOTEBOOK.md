@@ -97,3 +97,15 @@ Append-only. Each entry: date, session id, what was decided or found, in plain w
 - Planting position measured by words: last planted line at 20.5% of the full curriculum (D1), 24.5% of the pilot
   (planted text is a larger share there; still before the 25% probe, as section 6 says).
 - PREREGISTRATION.md frozen with SHA-256s of the frozen materials. `facts/` committed.
+
+## 2026-12-27 05:45 UTC (f25963) Pilot sent; gate program written before data
+- Kaggle allows 2 GPU batch sessions at once; both were held by queued ~/boofle-chat runs, so the pilot push failed.
+  Deleted that never-started kernel (Snowball has priority tonight) and pushed `snowball-pilot` (version 1). Queued.
+- `analysis/pilot_gate.py` applies section 6 and the [PILOT] rules. Written before any pilot result; every detail
+  the pre-registration leaves open is listed in its OPERATIONAL block and copied into the output. Notable choices:
+  background accuracy is per wording (chance 20%); "divergence" = NaN or smoothed loss > 7.0 nats after 10% of training
+  (rises at source changes are expected and are not divergence); the power check uses a robust Wald test as a stand-in
+  for the permutation test and a deliberately generous estimate of town-to-town spread (more seeds, not fewer).
+- `tests/test_pilot_gate.py`: on made-up results with effects the gate passes; with no effects G1 and G2 fail.
+- Added lifelines 0.30.3 + pandas 2.3.3 (Cox model) to the venv and requirements.txt.
+- `kaggle/watch.py`: waits for an already-pushed plan and continues it across sessions like `launch.py run`.

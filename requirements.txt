@@ -4,3 +4,5 @@ pytest==9.2.0
 scipy==1.18.1
 tokenizers==0.22.2
 torch==2.16.0
+lifelines==0.30.3
+pandas==2.3.3
