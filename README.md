@@ -4,7 +4,9 @@ A $0, from-scratch study of whether a small language model's learning speeds up 
 ("accelerating returns", Frank 2026). Full brief and rules: `CLAUDE.md`. Decisions and results log: `LAB_NOTEBOOK.md`.
 
 ## Status (2026-12-27)
-Pre-registration frozen (`PREREGISTRATION.md`, with SHA-256s of every frozen file). Pilot running on Kaggle. No results yet.
+Pre-registration frozen (`PREREGISTRATION.md`, with SHA-256s of every frozen file); later changes are dated
+amendments (A1-A3). Three pilots failed the go/no-go check (A1); the main run started, and its first quarter is the
+check (A3). Two extra "Snowball Law" predictions were added before any main data (A2). No main results yet.
 A negative result will be reported as fully as a positive one.
 
 ## Questions in one paragraph
