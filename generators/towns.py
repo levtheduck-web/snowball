@@ -159,7 +159,7 @@ def build_world(seed=20261226, n_towns=200, max_dose=32, mentions_per_fact=8,
         # at a random point inside that slice (jitter is independent of dose).
         for k, (kind, rel, text) in enumerate(sents):
             frac = plant_span * (k + rng.random()) / n_mentions
-            planted.append({"town": t["name"], "mention_index": k, "fraction": round(frac, 6),
+            planted.append({"town": t["name"], "mention_index": k, "fraction": frac,
                             "kind": kind, "relation": rel, "text": text})
     planted.sort(key=lambda r: r["fraction"])
 
