@@ -79,11 +79,17 @@ def upload_dataset(folder, slug, title):
                   "--dir-mode", "zip", "-q"]))
     else:
         print(sh(["kaggle", "datasets", "create", "-p", folder, "--dir-mode", "zip", "-q"]))
-    for _ in range(120):  # wait until Kaggle has processed it
-        st = sh(["kaggle", "datasets", "status", f"{user}/{slug}"], check=False).lower()
-        if "ready" in st:
-            return
+    # Wait until Kaggle serves THIS version: "ready" alone can still describe the previous one (2026-12-27: a run
+    # started on the old bundle). The new version's files carry a fresh timestamp; wait for every file to show.
+    want = {os.path.relpath(os.path.join(r, f), folder) for r, _, fs in os.walk(folder) for f in fs} - {"dataset-metadata.json"}
+    t0 = time.time()
+    for _ in range(120):
         time.sleep(15)
+        st = sh(["kaggle", "datasets", "status", f"{user}/{slug}"], check=False).lower()
+        listed = sh(["kaggle", "datasets", "files", f"{user}/{slug}", "--page-size", "1000", "--csv"], check=False)
+        names = {l.split(",")[0] for l in listed.splitlines()[1:]}
+        if "ready" in st and want <= names and time.time() - t0 > 60:
+            return
     raise SystemExit(f"dataset {slug} not ready after 30 min")
 
 
