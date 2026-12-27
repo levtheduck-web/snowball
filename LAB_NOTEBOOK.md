@@ -88,3 +88,12 @@ Append-only. Each entry: date, session id, what was decided or found, in plain w
     then stop and report. No other changes to the design tonight.
   - G3 fails (budget) -> fewer checkpoints first (4 is the floor), then report; never a smaller probe than registered.
   - Snowball has priority on the Kaggle quota over ~/boofle-chat tonight.
+
+## 2026-12-27 05:15 UTC (f25963) Data complete, pre-registration frozen
+- Books: 1,117 Gutenberg children's books, 60.5M words after cleaning. Full curriculum 106.2M base words + 629,760
+  planted (0.59%); pilot slice 10.5M base words + all planted (5.6%). Tokenizer (16,384) trained on base text only.
+  CDI: 568 of 611 words are one token; 17,038 contexts.
+- After the new books: `generators.checks` passes (no town name in any curriculum file), 34 tests pass.
+- Planting position measured by words: last planted line at 20.5% of the full curriculum (D1), 24.5% of the pilot
+  (planted text is a larger share there; still before the 25% probe, as section 6 says).
+- PREREGISTRATION.md frozen with SHA-256s of the frozen materials. `facts/` committed.

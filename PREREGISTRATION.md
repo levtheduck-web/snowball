@@ -1,11 +1,23 @@
-# Pre-registration (DRAFT, not frozen)
+# Pre-registration (FROZEN 2026-12-27 05:15 UTC, before any training run)
 
-Owner of the draft: session f86cbd. Frozen only after the project lead approves at CHECKPOINT 1.
-After freezing, changes go in a dated "Amendments" section at the end, with a reason. Nothing in the project
-may edit this file automatically (rule 7).
+Drafted by session f86cbd; frozen by f25963 after the project lead approved decisions D1-D4 (2026-12-26) and
+handed the freeze decision to Claude ("you decide what's for the best", 2026-12-26). Changes from here on go
+only in the dated "Amendments" section at the end, with a reason. Nothing in the project may edit this file
+automatically (rule 7). Items marked **[PILOT]** are fixed by the rule written here, applied once from pilot
+data, and recorded as an amendment.
 
-Items marked **[DECISION]** need the lead's choice before freezing. Items marked **[PILOT]** are fixed by a rule
-written here and applied once, from pilot data, before any main run. The resulting values are then added as an amendment.
+### Frozen materials (SHA-256)
+| File | SHA-256 |
+|---|---|
+| `facts/world.json` | `9a8172faa948b00be7446aefac01b832017fec866494ff7e08d33b682db54a76` |
+| `facts/assignments.csv` | `008f214ee0bc6828dbf897c0f890ded9a6f3133ea5bce41e5246e3afe2949d6b` |
+| `facts/planted.jsonl` | `000ba924eae7281a7b85e34b6688744d858aeaae20b29c00d16683023b6b89c1` |
+| `facts/probe_items.jsonl` | `967d77b91670cceb2ca5ad3dc9aba23ac8d55865167088e3df28e10278d951c3` |
+| `facts/background_quiz.jsonl` | `3efed7e59ada62430ce04f678876bbc83bd0c2a4dac241768e6daf6112fb6c1c` |
+| `models/tokenizer.json` | `20bf2a0023afbf06612654e1dcba0ce9f8689cd44e69cc441efe13d51f4cf457` |
+| `data/clean/curriculum.txt` | `ab9b2026ba03d815a478421389beeda9819a4f204cba2a4346982bc13e6e0fde` |
+| `data/clean/pilot.txt` | `78666e47171cc7ca7b17c6f60b3ba4a13739a32aff109c0e0725cac3b5982fde` |
+| `data/clean/cdi_contexts.jsonl` | `a469a815f22e03ffb497c75acbc5b38951c0e0d141da9d94f9f5d8197ae893f4` |
 
 ---
 
@@ -37,7 +49,7 @@ A result on the plain model counts whatever happens with the add-ons.
 - **Schedule:** mention *k* of every town sits in the *k*-th equal slice of the planting span, at a random
   point inside the slice. The planting span is the **first 20% of the curriculum** (`--plant-span 0.2`, decision D1).
 - Saved: `facts/world.json`, `facts/assignments.csv` (randomization table), `facts/planted.jsonl`,
-  `facts/probe_items.jsonl`, `facts/background_quiz.jsonl`. The SHA-256 of each is recorded here at freeze.
+  `facts/probe_items.jsonl`, `facts/background_quiz.jsonl`. The SHA-256 of each is in the table at the top.
 
 ### Probe items (three tiers, every quiz a 5-way choice, chance = 20%)
 | Tier | Per town | What it is |
