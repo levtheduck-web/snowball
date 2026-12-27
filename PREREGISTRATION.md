@@ -206,4 +206,19 @@ Flashcards, growing brain, looped depth. Each is compared with the plain model o
 - **D4. Rule 2:** hand-written templates and word lists, filled in by our program. **Chosen: allowed.**
 
 ## Amendments
-(none yet)
+
+### A1. 2026-12-27 ~03:00 UTC-8 (f25963): pilot gate failed; fallbacks (1) and (2) applied as written in section 6
+- Pilot result (results/kaggle/pilot/out/pilot/pilot_gate.json, analysis/pilot_gate.py, unchanged since before the
+  data): **G1 fails** (background accuracy revealed 0.190 vs unrevealed 0.196, chance 0.20; dose Spearman
+  rho = -0.07, p = 0.31), **G2 fails** (hazard ratio 1.02, p = 0.69). Training did not diverge. Final loss 6.47 after
+  237 optimizer steps.
+- Fallback (1), more mentions (8 -> 16, each wording twice): facts/planted16.jsonl, made by data/prep/make_planted16.py
+  (copy placed halfway to the same town's next mention; last mention copied in place; same rule for every town;
+  tested in tests/test_planted16.py). Pilot slice rebuilt with it: data/clean/pilot16.txt (keep 0.1).
+  sha256 planted16.jsonl adc83e7105f888408f4b6e09da1941d3d7b96439cb2b78fef282a1c2b2d62465,
+  pilot16.txt 698bc118bdde5ec853b8e9cb4f60b491cb373f57651b8cfd7f2eebe64dce2785. Plan kaggle/plans/pilot16.json.
+- Fallback (2), next model size (12 layers, width 512), read as **cumulative** with (1): plan
+  kaggle/plans/pilot16big.json. It runs at the same time as (1) only to use Kaggle's two job slots; it counts only
+  if (1) fails the same gate. If both fail: report to the lead (no further changes made overnight).
+- Everything else as frozen (same gate program, same probe settings, cap 2000 in the pilot).
+

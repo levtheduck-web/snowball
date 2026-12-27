@@ -1,0 +1,20 @@
+{
+ "description": "Pilot fallback (1): 16 mentions per fact (amendment A1), plain 20.6M model, seed 0",
+ "data": "pilot16.txt",
+ "cdi": "cdi_contexts.jsonl",
+ "seed": 0,
+ "snapshots": [
+  0.25,
+  0.5,
+  1.0
+ ],
+ "train_args": [],
+ "probe_args": [
+  "--cap",
+  "2000",
+  "--quiz_every",
+  "20"
+ ],
+ "session_seconds": 41400,
+ "save_margin_seconds": 900
+}
