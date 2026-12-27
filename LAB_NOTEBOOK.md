@@ -147,3 +147,18 @@ Append-only. Each entry: date, session id, what was decided or found, in plain w
   byte-identical to train.py's own output on pilot.txt (cmp + same meta). Not in git.
 - Expected main training time per seed on one T4 at the pilot's speed (11.2k tokens/s): about 3.7 h.
 - Speed-up ideas for the lead: docs/ideas_size_and_speed.md.
+
+## 2026-12-27 ~03:00 (f25963) Pilot gate: FAIL on G1 and G2; fallbacks launched (amendment A1)
+- Pilot finished 02:19 (all stages). analysis/pilot_gate.py (unchanged since before the data):
+  G1 fail: background quiz at chance (revealed 0.190, unrevealed 0.196, chance 0.20; dose rho -0.07, p 0.31).
+  G2 fail: reworded vs unrelated hazard ratio 1.02, p 0.69. No divergence. Step cap would be 4000 (75.5% of unrelated
+  learned by 2000). Cost with the OLD quiz: 13.3 GPU-h per seed at 4 checkpoints (the probe alone 8,514 s).
+  The full gate run with 200 power simulations takes > 5 min locally; the numbers above are from --sims 5 (power is
+  moot while G1 fails).
+- My reading (PLAUSIBLE, not tested): the pilot is too short to learn facts at all: 237 optimizer steps of ~64k
+  tokens, final loss 6.47 nats (uniform is 9.7), so the model is barely past word frequencies. The main run would have
+  ~2,260 steps. If so, more mentions and a bigger model (the pre-registered fallbacks) will not fix it, and the lead
+  will need to decide on a pilot that is long enough in steps (e.g. a smaller batch for the pilot only, or two
+  passes). Not changed overnight: rule 7 and the written fallback order come first.
+- Launched pilot16 (fallback 1) and pilot16big (fallback 2, cumulative) on Kaggle, both with the fast quiz and the
+  two-GPU overlap runner. Bundle commit 6e129c90.
