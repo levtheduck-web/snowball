@@ -140,3 +140,10 @@ Append-only. Each entry: date, session id, what was decided or found, in plain w
   same resume rules; only waiting overlaps. One-GPU order unchanged.
 - training/train.py writes snapshots to .tmp and renames, so GPU 1 never reads a half-written file.
 - kaggle/smoke_test.py adds an overlap run: every item's learned step equals the one-GPU run. SMOKE OK.
+
+## 2026-12-27 ~23:45 (f25963) Main curriculum tokenized
+- data/clean/curriculum.txt.tok.bin: 148,248,344 tokens, 106,852,130 words (= 106,222,370 base + 629,760 planted, as
+  frozen). Made with a memory-light twin of train.py's tokenize_file (array('H') instead of a Python list); checked
+  byte-identical to train.py's own output on pilot.txt (cmp + same meta). Not in git.
+- Expected main training time per seed on one T4 at the pilot's speed (11.2k tokens/s): about 3.7 h.
+- Speed-up ideas for the lead: docs/ideas_size_and_speed.md.
