@@ -1,0 +1,38 @@
+{
+ "data": "/tmp/snowball_code/data/pilot.txt",
+ "tokenizer": "/tmp/snowball_code/models/tokenizer.json",
+ "out": "/kaggle/working/out/pilot/train",
+ "seed": 0,
+ "batch": 32,
+ "lr": 0.0006,
+ "warmup_frac": 0.01,
+ "accum": 8,
+ "snapshots": "0.25,0.5,1.0",
+ "log_every": 50,
+ "resume_every": 500,
+ "cdi": "/tmp/snowball_code/data/cdi_contexts.jsonl",
+ "cdi_points": 40,
+ "max_steps": 0,
+ "device": "cuda",
+ "n_layer": 8,
+ "d": 384,
+ "n_head": 6,
+ "ctx": 256,
+ "model": {
+  "vocab": 16384,
+  "ctx": 256,
+  "n_layer": 8,
+  "d": 384,
+  "n_head": 6
+ },
+ "params": 20558592,
+ "total_steps": 237,
+ "warmup": 2,
+ "tokens": 15549787,
+ "words": 11168748,
+ "snap_steps": {
+  "59": 0.25,
+  "118": 0.5,
+  "237": 1.0
+ }
+}

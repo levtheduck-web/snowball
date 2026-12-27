@@ -1,0 +1,87 @@
+{
+ "written_before_data": "2026-12-27",
+ "operational": {
+  "background_accuracy": "per-wording accuracy (initial_acc, chance 20%), averaged per item; 'revealed' from facts/background_quiz.jsonl",
+  "planted_vs_unplanted": "difference of mean accuracy, revealed minus unrevealed; one-sided p from 2,000 town-cluster bootstrap resamples (seed 1)",
+  "above_chance": "mean accuracy of revealed items > 0.20; one-sided p from the same bootstrap",
+  "dose_trend": "Spearman rho between town dose and the town's mean accuracy over all 32 background items; rho > 0 and two-sided p < 0.05",
+  "positive_control_b": "Cox model on reworded + unrelated items at the last pilot checkpoint, covariate reworded (0/1), robust SE clustered by town; HR > 1 and p < 0.05",
+  "divergence": "NaN/inf loss, or smoothed loss (mean over 1% of steps) above 7.0 nats after 10% of training (uniform guessing is 9.7). Ordinary rises at source changes (speech -> books -> encyclopedia) are not divergence.",
+  "step_cap": "share of unrelated items with learned_step <= cap at the last pilot checkpoint; smallest cap reaching 80%; 4000 if none of 500/1000/2000 does (4000 is then untested and flagged)",
+  "cost": "main-run hours = pilot train time x (main words / pilot words) + checkpoints x (probe + background quiz time at the last pilot checkpoint, probe time scaled by new cap / pilot cap) + CDI time scaled by 40 / pilot CDI points",
+  "power": "simulation from the pilot's fitting-tier Cox fit (section 6). Advantage at first checkpoint a = pilot dose coefficient (per 10 facts); if it is not positive, a = coefficient + 1 SE; if that is not positive either, power is undefined and 5 seeds are used. True index = a/4 per doubling (log2 progress 0..2 over 25..100%, so last = 1.5 x first). Exponential times with the pilot's median rate, lognormal town effect with the pilot's spread, censored at the cap, 4 checkpoints, 200 towns x 8 fitting items. Each simulated set is fitted with the main model; 'detected' = index > 0 and robust Wald p < 0.05 (the permutation test is too slow to repeat; Wald is the stand-in). Power = share detected out of --sims."
+ },
+ "checkpoints_seen": [
+  0.25,
+  0.5,
+  1.0
+ ],
+ "divergence": {
+  "diverged": false,
+  "final_loss": 6.467,
+  "max_late_smoothed": 6.495
+ },
+ "G1": {
+  "acc_revealed": 0.1899498264436731,
+  "acc_unrevealed": 0.19620984215413187,
+  "diff": -0.006260015710458783,
+  "p_diff_le_0": 0.8075,
+  "p_revealed_le_chance": 0.972,
+  "spearman_rho": -0.07175520166004876,
+  "spearman_p": 0.3126326433093338,
+  "control_a": false,
+  "pass": false
+ },
+ "step_cap": {
+  "share_learned_by": {
+   "500": 0.521875,
+   "1000": 0.628125,
+   "2000": 0.755,
+   "4000": 0.755
+  },
+  "cap": 4000,
+  "tested": false
+ },
+ "G2": {
+  "hazard_ratio": 1.019989272560094,
+  "p": 0.6935978904538216,
+  "n": 2333,
+  "learned_share": {
+   "reworded": 0.7776261937244202,
+   "unrelated": 0.755
+  },
+  "pass": false
+ },
+ "power": {
+  "pilot_dose_coef": 0.015534808934581796,
+  "se": 0.02899214984024574,
+  "a": 0.015534808934581796,
+  "town_sd": 0.5383013848786841,
+  "rate": 0.0013862943611198907,
+  "power": {
+   "3": 0.065,
+   "4": 0.04,
+   "5": 0.05
+  },
+  "seeds": 5,
+  "enough": false
+ },
+ "cost": {
+  "train_s_pilot": 1389.5,
+  "probe_s": 8514.0,
+  "bgquiz_s": 146.9,
+  "hours_per_seed": {
+   "4": 13.315843281026465,
+   "6": 18.127454392137576,
+   "8": 22.93906550324869
+  }
+ },
+ "checkpoints": null,
+ "G3": {
+  "pass": false,
+  "seeds": 5,
+  "budget_h": 60.0
+ },
+ "gate_pass": false,
+ "seconds": 740.3199400901794
+}
