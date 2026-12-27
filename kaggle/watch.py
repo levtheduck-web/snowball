@@ -7,8 +7,14 @@ import launch as L
 
 def main(plan, max_sessions=3):
     for session in range(1, max_sessions + 1):
-        while (s := L.status(plan)) in ("running", "queued"):
-            time.sleep(60)
+        while True:
+            s = L.status(plan)
+            if s in ("running", "queued"):
+                time.sleep(60); continue
+            if "cannot access" in s or "authentication" in s or "denied" in s:   # Kaggle sign-in blips (2026-12-27 ~04:40)
+                print(time.strftime("%H:%M"), "kaggle access blip; retrying in 5 min", flush=True)
+                time.sleep(300); continue
+            break
         print(time.strftime("%H:%M"), f"session {session} ended: {s}", flush=True)
         d, st = L.fetch(plan)
         if s != "complete" or st is None:
