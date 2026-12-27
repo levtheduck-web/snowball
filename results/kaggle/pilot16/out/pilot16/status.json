@@ -1,0 +1,14 @@
+{
+ "plan": "pilot16",
+ "done": true,
+ "stages": {
+  "bgquiz_0.250": "done",
+  "probe_0.250": "done",
+  "bgquiz_0.500": "done",
+  "probe_0.500": "done",
+  "bgquiz_1.000": "done",
+  "probe_1.000": "done",
+  "train": "done"
+ },
+ "elapsed_seconds": 3345
+}

@@ -169,3 +169,11 @@ Append-only. Each entry: date, session id, what was decided or found, in plain w
   bgquiz 35 s (was 147 s on a 2.3x smaller model), probes ~1,630 s each.
 - pilot16 (fallback 1) still queued at 06:15. Per A1 it is reported when done; no further changes overnight.
 - Options for the lead: docs/decision_pilot_too_short.md (recommended: gate at the main run's own 25% checkpoint).
+
+## 2026-12-27 07:45 (f25963) Fallback (1) failed too; both fallbacks done, waiting for the lead
+- pilot16 (16 mentions, original 20.6M model) finished 07:44 (55 min on Kaggle, two GPUs). analysis/pilot_gate.py,
+  unchanged, --sims 5: G1 fail (revealed 0.190 vs unrevealed 0.204, rho -0.07, p 0.34). G2 fail (HR 1.02, p 0.72).
+  Divergence flag (smoothed 7.04 late, final 6.43). G3 pass: 5.6 GPU-h per seed at 4 checkpoints with the fast quiz
+  (was 13.3).
+- Per Amendment A1 both fallbacks have now failed: reported to the lead, no further changes. Same reading as before:
+  ~240 steps is too few to learn facts at all, whatever the dose. Decision: docs/decision_pilot_too_short.md.
