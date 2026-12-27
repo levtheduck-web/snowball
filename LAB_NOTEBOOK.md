@@ -75,3 +75,16 @@ Append-only. Each entry: date, session id, what was decided or found, in plain w
 - The Gutenberg download had stopped at 655 books / 38.1M raw words (target 64M), not because books ran out
   (1,558 on children's shelves + 4,851 "Juvenile fiction" are available). Restarted, same script and settings.
 - Kaggle GPU quota at the start: 29.2 h of 30 h left this week (shared with ~/boofle-chat, which used part of it).
+
+## 2026-12-27 05:05 UTC (f25963) Lead hands over decisions for the night
+- The lead (in chat, 2026-12-26 ~21:00 PST): "you decide what's for the best", then "be working until 8 in the morning,
+  make every decision yourself, when the test results come back just train the model more". So tonight's
+  checkpoints are decided by f25963 alone and reported in the morning.
+- Decision 1: freeze PREREGISTRATION.md before the pilot starts (not after), so the analysis cannot be fitted to pilot data.
+- Rules fixed now, before any data, for what happens after the pilot:
+  - Gate G1/G2 pass -> apply the [PILOT] rules exactly as written (LR, step cap, checkpoint count, seeds by the
+    power check), record them as a dated amendment, then launch main seed 0. That is "train the model more".
+  - G1 or G2 fails -> fallback (1) 16 mentions, new pilot; if it fails again -> fallback (2) bigger model, new pilot;
+    then stop and report. No other changes to the design tonight.
+  - G3 fails (budget) -> fewer checkpoints first (4 is the floor), then report; never a smaller probe than registered.
+  - Snowball has priority on the Kaggle quota over ~/boofle-chat tonight.
