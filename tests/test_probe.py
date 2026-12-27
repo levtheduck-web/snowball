@@ -9,7 +9,7 @@ spec.loader.exec_module(probe)
 sys.path.insert(0, os.path.join(ROOT, "training"))
 import tokenizer as tk  # noqa: E402
 
-ITEM = {"quiz_prefixes": ["in Zub people like", "the folk of Zub like", "Zub is fond of"],
+ITEM = {"town": "Zub", "quiz_prefixes": ["in Zub people like", "the folk of Zub like", "Zub is fond of"],
         "choices": ["apples", "boats", "cats"], "answer": "boats"}
 
 
@@ -35,10 +35,11 @@ class Favour(torch.nn.Module):
 def test_rows_are_prefix_then_choice(tmp_path):
     tok = _tok(tmp_path)
     q = probe.Quiz([ITEM], tok, eot=0)
-    assert len(q.rows) == 3 * 3
-    i, p, c, ids, npre = q.rows[1]
-    assert ids[npre:] == tok.encode("boats").ids
-    assert tok.decode(ids[1:]).strip() == "in Zub people like boats"
+    assert len(q.prefix_rows) == 3
+    assert tok.decode(q.prefix_rows[0][3][1:]).strip() == "in Zub people like"
+    assert q.choice_ids[0][1] == tok.encode("boats").ids
+    for (i, p, v, c, ids, npre) in q.multi_rows:   # multi-token choices get prefix + choice tokens
+        assert ids[npre:] == q.choice_ids[0][c] and len(q.choice_ids[0][c]) > 1
 
 
 def test_quiz_scores_answer_and_wrong_choice(tmp_path):
@@ -55,3 +56,21 @@ def test_pad_masks_targets():
     x, y = probe.pad([[5, 6, 7], [8]], pad_id=1)
     assert x.tolist() == [[5, 6, 7], [8, 1, 1]]
     assert y.tolist() == [[6, 7, -100], [-100, -100, -100]]
+
+
+def test_control_names_cancel_a_choice_the_model_likes_everywhere(tmp_path):
+    tok = _tok(tmp_path)
+    q = probe.Quiz([ITEM], tok, eot=0, controls=["Kip", "Lom"])
+    assert q.n_var == 3
+    assert any("Kip" in tok.decode(r[3]) for r in q.prefix_rows)
+    # raw scores: "cats" (c=2) is liked everywhere; "boats" (c=1) gets a smaller boost only for the real town.
+    sc = {}
+    for p in range(3):
+        for v in range(3):
+            sc[(0, p, v, 0)] = -5.0
+            sc[(0, p, v, 1)] = -3.0 if v == 0 else -6.0
+            sc[(0, p, v, 2)] = -1.0
+    q.scores = lambda *a, **k: sc
+    assert q.run(None, "cpu", {0})[0] == 1.0   # calibrated: boats wins (+3 vs 0 vs 0)
+    q.n_var = 1
+    assert q.run(None, "cpu", {0})[0] == 0.0   # uncalibrated: cats wins

@@ -3,9 +3,11 @@
 - Text is read in curriculum order (no shuffling: the order IS the "growing up"). Each line is one unit,
   followed by <|endoftext|>. The token stream is cut into consecutive windows of ctx+1 tokens; batch i holds
   windows i*B .. i*B+B-1, so the model sees the curriculum front to back.
+- Optimizer step = --accum micro-batches of --batch windows (default 65,536 tokens).
 - AdamW, linear warmup then cosine decay to 10% of peak, gradient clipping 1.0, bf16 autocast on GPU.
 - Snapshots (weights only, bf16) at the fractions in --snapshots; a full resumable state in last.pt
   every --resume_every steps, so a killed session (e.g. Kaggle) restarts where it stopped.
+- cdi.jsonl (with --cdi): mean surprisal of each toddler-list word at --cdi_points log-spaced steps, for κ.
 - log.jsonl gets one line per --log_every steps: step, tokens, words_seen, loss, lr, seconds.
 Usage: .venv/bin/python -I training/train.py --data data/clean/pilot.txt --out runs/pilot_s0 --seed 0
 """
@@ -17,6 +19,8 @@ import torch
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.join(ROOT, "models"))
 import gpt  # noqa: E402
+sys.path.insert(0, os.path.join(ROOT, "analysis"))
+import cdi  # noqa: E402
 
 
 def tokenize_file(data, tok_path, cache):
@@ -66,10 +70,13 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--batch", type=int, default=32)
     ap.add_argument("--lr", type=float, default=6e-4)
-    ap.add_argument("--warmup_frac", type=float, default=0.02)
+    ap.add_argument("--warmup_frac", type=float, default=0.01)
+    ap.add_argument("--accum", type=int, default=8, help="gradient accumulation; default batch = 32 x 256 x 8 = 65,536 tokens")
     ap.add_argument("--snapshots", default="0.1,0.25,0.5,1.0")
     ap.add_argument("--log_every", type=int, default=50)
     ap.add_argument("--resume_every", type=int, default=500)
+    ap.add_argument("--cdi", default="", help="CDI contexts jsonl (analysis/cdi.py extract); logs surprisal to cdi.jsonl")
+    ap.add_argument("--cdi_points", type=int, default=40, help="number of log-spaced steps at which CDI surprisal is logged")
     ap.add_argument("--max_steps", type=int, default=0, help="stop early (smoke tests only)")
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu"))
     ap.add_argument("--n_layer", type=int, default=8)
@@ -85,7 +92,7 @@ def main():
     cfg = gpt.GPTConfig(vocab=vocab, ctx=a.ctx, n_layer=a.n_layer, d=a.d, n_head=a.n_head)
     win = a.ctx + 1
     n_windows = (len(data) - 1) // a.ctx
-    total = n_windows // a.batch
+    total = n_windows // (a.batch * a.accum)
     warmup = max(1, int(a.warmup_frac * total))
     snaps = sorted(float(x) for x in a.snapshots.split(","))
     snap_steps = {max(1, round(f * total)): f for f in snaps}
@@ -105,31 +112,40 @@ def main():
               "tokens": meta["tokens"], "words": meta["words"], "snap_steps": snap_steps}
     json.dump(config, open(os.path.join(a.out, "config.json"), "w"), indent=1)
     log = open(os.path.join(a.out, "log.jsonl"), "a")
+    cdi_rows = [json.loads(l) for l in open(a.cdi)] if a.cdi else []
+    cdi_steps = set()
+    if cdi_rows:
+        cdi_steps = {int(round(math.exp(math.log(total) * i / (a.cdi_points - 1)))) for i in range(a.cdi_points)}
+        cdi_log = open(os.path.join(a.out, "cdi.jsonl"), "a")
     use_amp = a.device in ("cuda", "mps")
     t0 = time.time()
     model.train()
     while step < total and (not a.max_steps or step < a.max_steps):
-        start = step * a.batch * a.ctx
-        x = np.stack([data[start + i * a.ctx: start + i * a.ctx + win] for i in range(a.batch)]).astype(np.int64)
-        x = torch.from_numpy(x).to(a.device)
         for g in opt.param_groups:
             g["lr"] = lr_at(step, total, a.lr, warmup)
-        with torch.autocast(a.device if a.device != "cpu" else "cpu", dtype=torch.bfloat16, enabled=use_amp):
-            _, loss = model(x[:, :-1], x[:, 1:])
         opt.zero_grad(set_to_none=True)
-        loss.backward()
+        for m in range(a.accum):
+            start = (step * a.accum + m) * a.batch * a.ctx
+            x = np.stack([data[start + i * a.ctx: start + i * a.ctx + win] for i in range(a.batch)]).astype(np.int64)
+            x = torch.from_numpy(x).to(a.device)
+            with torch.autocast(a.device if a.device != "cpu" else "cpu", dtype=torch.bfloat16, enabled=use_amp):
+                _, loss = model(x[:, :-1], x[:, 1:])
+            (loss / a.accum).backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         opt.step()
         step += 1
         if not math.isfinite(loss.item()):
             raise SystemExit(f"loss is not finite at step {step}")
-        tokens = step * a.batch * a.ctx
+        tokens = step * a.accum * a.batch * a.ctx
         if step % a.log_every == 0 or step == total:
             rec = {"step": step, "tokens": tokens, "words": words_at(meta, tokens), "loss": round(loss.item(), 4),
                    "lr": opt.param_groups[0]["lr"], "seconds": round(elapsed + time.time() - t0, 1),
                    "flops": gpt.train_flops(params, tokens)}
             log.write(json.dumps(rec) + "\n"); log.flush()
             print(rec, flush=True)
+        if step in cdi_steps:
+            cdi_log.write(json.dumps({"step": step, "tokens": tokens, "words": words_at(meta, tokens),
+                                      "surprisal": cdi.score(model, cdi_rows, a.device)}) + "\n"); cdi_log.flush()
         if step in snap_steps:
             f = snap_steps[step]
             torch.save({"model": {k: v.to(torch.bfloat16) for k, v in model.state_dict().items()}, "config": cfg.to_dict(),
