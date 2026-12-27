@@ -69,9 +69,10 @@ def test_equal_exposure(world):
 def test_same_schedule(world):
     """Mention k of every town lies in the same slice of the curriculum."""
     n = world["config"]["mentions_per_town"]
+    span = world["config"]["plant_span"]
     for r in world["planted"]:
         k = r["mention_index"]
-        assert k / n <= r["fraction"] <= (k + 1) / n
+        assert span * k / n <= r["fraction"] <= span * (k + 1) / n
 
 
 def test_plant_span():

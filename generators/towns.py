@@ -114,7 +114,7 @@ def balanced_doses(rng, n, max_dose):
 
 
 def build_world(seed=20261226, n_towns=200, max_dose=32, mentions_per_fact=8,
-                n_reworded=4, vocab=(), plant_span=1.0):
+                n_reworded=4, vocab=(), plant_span=0.2):
     rng = random.Random(seed)
     bg = background_relations()
     assert len(bg) == max_dose == 32
@@ -224,7 +224,7 @@ def main():
     ap.add_argument("--seed", type=int, default=20261226)
     ap.add_argument("--n-towns", type=int, default=200)
     ap.add_argument("--mentions-per-fact", type=int, default=8)
-    ap.add_argument("--plant-span", type=float, default=1.0,
+    ap.add_argument("--plant-span", type=float, default=0.2,
                     help="planted sentences go in the first this-fraction of the curriculum (1.0 = spread over all)")
     ap.add_argument("--out", default="facts")
     ap.add_argument("--vocab", nargs="*", default=[], help="curriculum text files; names must not occur in them")

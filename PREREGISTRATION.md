@@ -24,7 +24,7 @@ A result on the plain model counts whatever happens with the add-ons.
 ## 2. The town world (frozen materials)
 
 - Generator: `generators/towns.py`; word lists and templates: `generators/world_spec.py` (hand-written by us,
-  filled in by the program; no AI-model output; **[DECISION D4]** the lead confirms this reading of rule 2).
+  filled in by the program; no AI-model output; the lead confirmed this is allowed under rule 2, D4).
 - Seed **20261226**, 200 towns. Names: 2-3 invented syllables, absent from every curriculum file (checked).
 - 8 **facets** (economy, landscape, climate, food, festival, founder, water, transport), each with 5 values,
   drawn at random and independently per town.
@@ -35,7 +35,7 @@ A result on the plain model counts whatever happens with the add-ons.
   wordings (2 phrasings × 4 frames). An unplanted slot gets 8 fact-free filler sentences in the same frames
   ("In Gofar, my uncle lost a glove at dusk."). Total planted text: 51,200 sentences, 629,085 words.
 - **Schedule:** mention *k* of every town sits in the *k*-th equal slice of the planting span, at a random
-  point inside the slice. The span is **[DECISION D1]**, below.
+  point inside the slice. The planting span is the **first 20% of the curriculum** (`--plant-span 0.2`, decision D1).
 - Saved: `facts/world.json`, `facts/assignments.csv` (randomization table), `facts/planted.jsonl`,
   `facts/probe_items.jsonl`, `facts/background_quiz.jsonl`. The SHA-256 of each is recorded here at freeze.
 
@@ -69,9 +69,9 @@ curriculum file. Unit tests: `tests/test_world.py`.
 
 ## 4. The probe (identical at every checkpoint, for every model)
 
-- **Checkpoints:** 4 by default, at 10 / 25 / 50 / 100% of main-training tokens (adjusted by D1).
-  **[PILOT]** Use the largest count from {4, 6, 8} for which the full main study fits the compute budget (D3).
-  Extra checkpoints are spaced evenly in log(tokens) between the first and the last.
+- **Checkpoints:** 4 by default, at 25 / 50 / 75 / 100% of main-training tokens (all after planting ends, D1).
+  **[PILOT]** Use the largest count from {4, 6, 8} for which the full main study fits in 60 GPU-hours (D3).
+  Extra checkpoints are spaced evenly in tokens between 25% and 100%.
 - At each checkpoint, a throwaway copy of the model is trained on **all probe items at once**.
   - Optimizer: AdamW, fresh state, **constant LR 3e-4**, weight decay 0, batch 32 sequences.
   - Each batch: 16 probe sentences (sampled uniformly from all items' teaching sentences) + 16 lines from a **fixed
@@ -122,7 +122,7 @@ curriculum file. Unit tests: `tests/test_world.py`.
 - Fit a per-word sigmoid in log10(tokens). κ = 0.434 / ParamScale.
 - This gives the **training-axis κ**. Its published language-model reference is **≈ 0.74**. The ≈ 1.2 in the brief
   comes from a ladder of separately trained models (development-axis κ), so it is **not** the comparison for our number.
-  Children ≈ 10-13. **[DECISION D2]** confirm that we compare with 0.74. A ladder is optional, only if quota is left.
+  Children ≈ 10-13. We compare with 0.74 (D2). A ladder is optional, only if quota is left.
 - Before any statement about curve shape, apply the calibrated test from "When a Learning Curve Bends, Who Bent It?" (NeurIPS 2026).
 
 ### 5.5 Exploratory (labelled exploratory, no claims)
@@ -132,7 +132,7 @@ of background facts across checkpoints.
 ## 6. Pilot (Phase 2) and its gate
 
 Plain model, ~10M-word slice of the curriculum (same mix and order) plus **all** planted sentences, 1 seed.
-The probe runs at 2 checkpoints (50% and 100% of the pilot), plus one early probe (10%) to see whether anything can be learned that early.
+Towns are planted in the first 20% of the slice. The probe runs at 2 checkpoints (50% and 100% of the pilot), plus one early probe (25%, just after planting) to see whether anything can be learned that early.
 
 Note on density: towns are ~6% of the pilot text but ~0.6% of the main run. Passing the pilot does not guarantee the
 effect survives at the lower density (see the main-run check below).
@@ -141,7 +141,7 @@ effect survives at the lower density (see the main-run check below).
 - G1. The positive control 5.2(a) holds at the pilot's last checkpoint, and town-level zero-shot background
   accuracy rises with dose (Spearman ρ > 0, p < 0.05).
 - G2. Positive control 5.2(b) holds.
-- G3. Measured time per main run + probes × checkpoints × seeds fits the compute budget **[DECISION D3]**.
+- G3. Measured time per main run + probes × checkpoints × seeds fits the compute budget: **≤ 60 Kaggle GPU-hours** for the plain model (D3).
 - Fallbacks, in order, if G1 or G2 fails: (1) more mentions per fact (8 → 16: each wording twice), (2) the next
   model size up (12 layers, width 512). Then report to the lead.
 
@@ -150,7 +150,7 @@ Snowball Index equals the smallest effect worth detecting. That effect is define
 last checkpoint is 1.5× the advantage at the first. Choose the smallest number of seeds from {3, 4, 5} that gives ≥80% power.
 If more than 5 are needed, report to the lead.
 
-**Main-run check:** if the main run's first-checkpoint background quiz shows no dose effect (G1 test, p ≥ 0.05),
+**Main-run check:** if the main run's first-checkpoint (25%) background quiz shows no dose effect (G1 test, p ≥ 0.05),
 apply fallback (1) before continuing, and record it as an amendment.
 
 ## 7. Interpretation table (written before any data)
@@ -175,7 +175,7 @@ If the positive control fails: the probe is broken and nothing below applies.
 Flashcards, growing brain, looped depth. Each is compared with the plain model on the Snowball Index (fitting) at
 **α = 0.01, Holm-corrected across the three**, at equal compute (FLOPs).
 
-## 9. Open decisions for the lead (CHECKPOINT 1)
+## 9. Decisions by the lead (2026-12-26: all four recommendations accepted)
 
 - **D1. When town sentences appear.** The brief spreads them evenly over all of training. Problem: at the 10%
   checkpoint a town has had only ~10% of its mentions. A growing advantage for richer towns would then appear
@@ -184,11 +184,11 @@ Flashcards, growing brain, looped depth. Each is compared with the plain model o
   (a) Even spread, as in the brief, with the measured background-quiz accuracy added as a control.
   (b) Plant everything in the first 20% of training (`--plant-span 0.2`), and probe at 25 / 50 / 75 / 100%. The knowledge is then fixed and only the learner changes.
   Forgetting would work *against* a snowball, so a positive result is more convincing.
-  **Recommendation: (b).**
-- **D2. κ comparison number:** 0.74 (training-axis), not 1.2. **Recommendation: yes.**
+  **Chosen: (b).**
+- **D2. κ comparison number:** 0.74 (training-axis), not 1.2. **Chosen: yes.**
 - **D3. Compute budget** for the main study, in Kaggle GPU hours (free tier ≈ 30 h/week).
-  **Recommendation: at most 60 h (about 2 weeks) for the plain model.**
-- **D4. Rule 2:** hand-written templates and word lists, filled in by our program. **Recommendation: allowed.**
+  **Chosen: at most 60 h (about 2 weeks) for the plain model.**
+- **D4. Rule 2:** hand-written templates and word lists, filled in by our program. **Chosen: allowed.**
 
 ## Amendments
 (none yet)
