@@ -1,6 +1,6 @@
 # Free compute applications (drafts, 2026-12-27, for the lead to check before sending)
 
-CloudRift: SENT by the lead on 2026-12-27 (night), asking $150. AMD: not sent yet (send after the pilot passes; its credit expires 10-30 days after deposit). Never add a payment card on either site.
+CloudRift: SENT by the lead on 2026-12-27 (night), asking $150. AMD: lead chose to send on 2026-12-27 (morning), for Snowball and the 27B fine-tune; its credit expires 10-30 days after deposit. Never add a payment card on either site.
 
 ## 1. CloudRift AI Grant (deadline 2026-12-31, reviewed every two weeks): https://cloudrift.ai/ai-grant#apply
 Form fields: links, 3-5 sentence description, GPUs needed, amount ($100-1,000), past work (optional).
@@ -38,12 +38,12 @@ A powered-off GPU machine still uses credit: destroy it after every run. Never a
 **Intended use:** Training (from scratch) and fine-tuning
 **Public profile:** https://github.com/levtheduck-web
 **Description of use:**
-An open, pre-registered study of whether small language models show child-like "accelerating returns" when learning
-facts (Snowball: 20M-parameter GPTs trained from scratch on ~100M words of child-directed text with planted,
-randomized knowledge). The MI300X would run the main study's training seeds and probes in PyTorch on ROCm, which
-currently take about two weeks on free T4 notebooks. If time is left, we would test whether a 27B open model
-(Qwen 3.5, Apache 2.0) can be fine-tuned in full precision on a single MI300X for a small assistant project,
-and publish the ROCm setup notes.
+Two open projects. (1) Snowball, an open, pre-registered study of whether small language models show child-like
+"accelerating returns" when learning facts (20M-parameter GPTs trained from scratch on ~100M words of child-directed
+text with planted, randomized knowledge): https://github.com/levtheduck-web/snowball. The MI300X would run its training
+seeds and probes in PyTorch on ROCm, which take about two weeks of free T4 notebook time. (2) Fine-tuning open
+assistant models (Qwen 3.5 27B, Apache 2.0) in full precision with LoRA, about 56 GB, which no free notebook can fit,
+including training on a larger open teacher model's next-token probabilities. We would publish the ROCm setup notes.
 
 ## Before sending (lead decides)
 - Snowball is public since 2026-12-27 (lead said yes): https://github.com/levtheduck-web/snowball
