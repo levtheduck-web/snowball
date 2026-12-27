@@ -185,3 +185,14 @@ Append-only. Each entry: date, session id, what was decided or found, in plain w
   check the loss follows the same path (T4 pilot: 6.375 at step 50, 5.826 at step 100). Separate weekly quota.
 - Not an amendment: no setting in PREREGISTRATION.md changes. If the main run uses the TPU, that is recorded here
   before it starts; probes stay on the T4s.
+
+## 2026-12-27 ~11:00 (f25963) Lead: "build all of it" -> A2 + A3, main seed 0 launched
+- A2 (Snowball Law P1/P2) and A3 (Option A) written in PREREGISTRATION.md before any main data (commit 63c3c90).
+  probes/probe.py now logs surprise_bits; old vs new probe on the same snapshot gave identical results otherwise.
+  analysis/snowball_law.py tested on made-up data (finds a planted tipping point, not one in smooth data).
+- pilot16's saved pilot_gate.json had two outputs glued together (stderr); replaced with the clean stdout result
+  (same numbers: 8 checkpoints, cap 4000, G1/G2 fail).
+- Bundle rebuilt (1118 MB, commit 1c6b6d49) and main_s0 started on Kaggle (T4 x2, overlap mode): 8 checkpoints
+  25-100%, cap 4000. The gate (G1, G2 at 25%) is checked as soon as the first session's outputs come back.
+- Not run: kaggle/quizcheck.py (fast vs old quiz on Kaggle). The fast quiz matched the old one to 3.8e-6 on CPU
+  and ran in pilot16/pilot16big; quizcheck stays owed and runs when a Kaggle slot is free.
