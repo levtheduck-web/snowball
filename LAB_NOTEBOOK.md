@@ -116,3 +116,20 @@ Append-only. Each entry: date, session id, what was decided or found, in plain w
 - The lead sent the CloudRift AI Grant application ($150: RTX 4090 for the main study and follow-ups, RTX PRO 6000 for
   a 27B fine-tune in Big Bang's project). Reviews every two weeks. AMD Developer Cloud request is drafted, held until
   the pilot passes. Texts: docs/applications.md.
+
+## 2026-12-27 ~23:10 (f25963) Probe quiz made faster, same numbers
+- Lead: the study looked like a month of Kaggle time. Measured on the live pilot log: the probe spends ~85 s of every
+  ~90 s per 20 steps in the quiz, not in learning. One probe at a 4,000-step cap would be ~5 h per checkpoint.
+- Cause (engineering only): the quiz read every score back from the GPU one number at a time (~150k syncs per quiz),
+  scored each distinct sentence ~7 times (control-name variants are identical across towns: 244k rows but only
+  43k distinct sequences) and padded mixed lengths (5.29M padded tokens vs 0.77M distinct).
+- Fix in probes/probe.py `Quiz.scores`: each distinct sequence scored once, batched by length, read back per batch.
+  Exact by construction (causal model, right padding cannot change earlier positions). Test
+  `test_fast_quiz_matches_row_by_row` keeps the original code as the reference: max score difference 3.8e-6
+  (float summation order), same verdicts. Local CPU timing: 400 items 30.6 s -> 8.1 s; gain grows with item count.
+- Not a change to the measurement, so no amendment: same items, quiz rule, schedule, cap and scoring. The running
+  pilot uses the old code. Before the main run the new code is checked on the pilot's own snapshot on Kaggle:
+  every item's learned step must match the old result (or differences explained by GPU nondeterminism, reported).
+- Noted, NOT changed: main training is bf16 on a T4, which has no native bf16 (emulated, slow). Precision is
+  pre-registered (section 3); changing it would need a dated amendment and the lead's say.
+- Known: on the Mac's MPS backend the new quiz can stall (new shapes per batch); Kaggle (CUDA) is the target.

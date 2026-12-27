@@ -72,29 +72,56 @@ class Quiz:
 
     @torch.no_grad()
     def scores(self, model, device, active, batch=512, pad_id=0):
-        """Return {(i, p, v, c): summed log-prob of choice c} for items in `active`."""
+        """Return {(i, p, v, c): summed log-prob of choice c} for items in `active`.
+
+        Exact speed-ups (same numbers as scoring row by row): every distinct token sequence is run once
+        (control-name variants repeat across towns), sequences are batched by length so little padding is
+        computed (right padding cannot change earlier positions in a causal model), and each batch is read
+        back from the chip in one go.
+        """
         out = {}
         was_training = model.training
         model.eval()
-        rows = [r for r in self.prefix_rows if r[0] in active]
-        for b in range(0, len(rows), batch):
-            chunk = rows[b:b + batch]
-            x, _ = pad([r[3] for r in chunk], pad_id)
+        need = {}   # distinct prefix -> single-token choice ids wanted
+        for (i, p, v, ids) in self.prefix_rows:
+            if i in active:
+                need.setdefault(tuple(ids), set()).update(ch[0] for ch in self.choice_ids[i] if len(ch) == 1)
+        uniq = sorted(need, key=len)
+        got = {}
+        for b in range(0, len(uniq), batch):
+            chunk = uniq[b:b + batch]
+            x, _ = pad([list(u) for u in chunk], pad_id)
             logits = model(x.to(device))
-            for j, (i, p, v, ids) in enumerate(chunk):
-                lp = torch.log_softmax(logits[j, len(ids) - 1].float(), dim=-1)
+            last = torch.tensor([len(u) - 1 for u in chunk], device=logits.device)
+            lp = torch.log_softmax(logits[torch.arange(len(chunk), device=logits.device), last].float(), dim=-1)
+            want = [sorted(need[u]) for u in chunk]
+            width = max(1, max(len(w) for w in want))
+            idx = torch.tensor([w + [0] * (width - len(w)) for w in want], device=lp.device)
+            vals = lp.gather(1, idx).cpu().tolist()
+            for u, w, row in zip(chunk, want, vals):
+                got[u] = dict(zip(w, row))
+        for (i, p, v, ids) in self.prefix_rows:
+            if i in active:
+                g = got[tuple(ids)]
                 for c, ch in enumerate(self.choice_ids[i]):
                     if len(ch) == 1:
-                        out[(i, p, v, c)] = lp[ch[0]].item()
-        rows = [r for r in self.multi_rows if r[0] in active]
-        for b in range(0, len(rows), batch):
-            chunk = rows[b:b + batch]
-            x, _ = pad([r[4] for r in chunk], pad_id)
-            logits = model(x.to(device))
-            for j, (i, p, v, c, ids, npre) in enumerate(chunk):
-                lp = torch.log_softmax(logits[j, npre - 1:len(ids) - 1].float(), dim=-1)
-                tgt = torch.tensor(ids[npre:], device=lp.device)
-                out[(i, p, v, c)] = lp.gather(1, tgt[:, None]).sum().item()
+                        out[(i, p, v, c)] = g[ch[0]]
+        uniq = sorted({(tuple(r[4]), r[5]) for r in self.multi_rows if r[0] in active}, key=lambda u: len(u[0]))
+        tot = {}
+        for b in range(0, len(uniq), batch):
+            chunk = uniq[b:b + batch]
+            x, _ = pad([list(u[0]) for u in chunk], pad_id)
+            x = x.to(device)
+            logits = model(x)
+            lp = torch.log_softmax(logits[:, :-1].float(), dim=-1).gather(2, x[:, 1:, None]).squeeze(2)
+            t = torch.arange(lp.shape[1], device=lp.device)[None, :]
+            npre = torch.tensor([u[1] for u in chunk], device=lp.device)[:, None]
+            end = torch.tensor([len(u[0]) for u in chunk], device=lp.device)[:, None]
+            vals = torch.where((t >= npre - 1) & (t < end - 1), lp, torch.zeros_like(lp)).sum(1).cpu().tolist()
+            tot.update(zip(chunk, vals))
+        for (i, p, v, c, ids, n) in self.multi_rows:
+            if i in active:
+                out[(i, p, v, c)] = tot[(tuple(ids), n)]
         if was_training:
             model.train()
         return out

@@ -74,3 +74,68 @@ def test_control_names_cancel_a_choice_the_model_likes_everywhere(tmp_path):
     assert q.run(None, "cpu", {0})[0] == 1.0   # calibrated: boats wins (+3 vs 0 vs 0)
     q.n_var = 1
     assert q.run(None, "cpu", {0})[0] == 0.0   # uncalibrated: cats wins
+
+
+# ---- the vectorised quiz must give the same scores and the same verdicts as the original row-by-row version ----
+@torch.no_grad()
+def slow_scores(self, model, device, active, batch=512, pad_id=0):
+    """Return {(i, p, v, c): summed log-prob of choice c} for items in `active`."""
+    out = {}
+    was_training = model.training
+    model.eval()
+    rows = [r for r in self.prefix_rows if r[0] in active]
+    for b in range(0, len(rows), batch):
+        chunk = rows[b:b + batch]
+        x, _ = probe.pad([r[3] for r in chunk], pad_id)
+        logits = model(x.to(device))
+        for j, (i, p, v, ids) in enumerate(chunk):
+            lp = torch.log_softmax(logits[j, len(ids) - 1].float(), dim=-1)
+            for c, ch in enumerate(self.choice_ids[i]):
+                if len(ch) == 1:
+                    out[(i, p, v, c)] = lp[ch[0]].item()
+    rows = [r for r in self.multi_rows if r[0] in active]
+    for b in range(0, len(rows), batch):
+        chunk = rows[b:b + batch]
+        x, _ = probe.pad([r[4] for r in chunk], pad_id)
+        logits = model(x.to(device))
+        for j, (i, p, v, c, ids, npre) in enumerate(chunk):
+            lp = torch.log_softmax(logits[j, npre - 1:len(ids) - 1].float(), dim=-1)
+            tgt = torch.tensor(ids[npre:], device=lp.device)
+            out[(i, p, v, c)] = lp.gather(1, tgt[:, None]).sum().item()
+    if was_training:
+        model.train()
+    return out
+
+
+class RandomLM(torch.nn.Module):
+    """Stub model with fixed random logits that depend on the current and previous token."""
+
+    def __init__(self, vocab):
+        super().__init__()
+        g = torch.Generator().manual_seed(0)
+        self.a = torch.randn(vocab, vocab, generator=g) * 3
+        self.b = torch.randn(vocab, vocab, generator=g)
+
+    def forward(self, x):
+        prev = torch.cat([x[:, :1], x[:, :-1]], 1)
+        return self.a[x] + self.b[prev]
+
+
+def test_fast_quiz_matches_row_by_row(tmp_path):
+    import random as _r
+    tok = _tok(tmp_path)
+    eot = tok.token_to_id("<|endoftext|>")
+    rng = _r.Random(3)
+    words = ["apples", "boats", "cats", "people", "folk", "fond", "like", "apples boats", "cats like", "Zub folk"]
+    items = []
+    for k in range(40):
+        ch = rng.sample(words, 5)
+        items.append({"town": "Zub", "choices": ch, "answer": ch[0], "quiz_prefixes": ITEM["quiz_prefixes"][: 1 + k % 3]})
+    quiz = probe.Quiz(items, tok, eot, ["Qor", "Lim"])
+    assert quiz.multi_rows, "test must cover choices of several tokens"
+    model = RandomLM(tok.get_vocab_size())
+    active = set(range(40)) - {5, 17}
+    fast = quiz.scores(model, "cpu", active, batch=7)
+    slow = slow_scores(quiz, model, "cpu", active, batch=7)
+    assert fast.keys() == slow.keys() and len(fast) > 100
+    assert max(abs(fast[k] - slow[k]) for k in fast) < 1e-4
