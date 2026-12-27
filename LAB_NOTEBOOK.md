@@ -66,3 +66,12 @@ Append-only. Each entry: date, session id, what was decided or found, in plain w
   snowball. Proposed fix: plant everything in the first 20% (decision D1 in PREREGISTRATION.md, for the lead).
 - Quiz scoring corrected for answer length and frequency by comparing against 5 never-used control town names.
 - PREREGISTRATION.md drafted (not frozen); four open decisions D1-D4 for CHECKPOINT 1.
+
+## 2026-12-27 (f25963) Takeover, books, pilot prep
+- Sessions da0ac3 and f86cbd are closed; f25963 takes over the whole project (README updated).
+- State found: 34 tests pass, `generators.checks` passes, Kaggle runner smoke test passes (first session 12 s,
+  resumed session reran nothing). `kaggle/` and `facts/` were never committed; `kaggle/` committed now, `facts/`
+  will be committed with its SHA-256s when the pre-registration is frozen.
+- The Gutenberg download had stopped at 655 books / 38.1M raw words (target 64M), not because books ran out
+  (1,558 on children's shelves + 4,851 "Juvenile fiction" are available). Restarted, same script and settings.
+- Kaggle GPU quota at the start: 29.2 h of 30 h left this week (shared with ~/boofle-chat, which used part of it).

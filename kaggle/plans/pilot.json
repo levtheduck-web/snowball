@@ -1,0 +1,11 @@
+{
+ "description": "Phase 2 pilot: plain 20.6M model, ~10M-word slice + all planted towns (planted in first 20%), seed 0",
+ "data": "pilot.txt",
+ "cdi": "cdi_contexts.jsonl",
+ "seed": 0,
+ "snapshots": [0.25, 0.5, 1.0],
+ "train_args": [],
+ "probe_args": ["--cap", "2000", "--quiz_every", "20"],
+ "session_seconds": 41400,
+ "save_margin_seconds": 900
+}
