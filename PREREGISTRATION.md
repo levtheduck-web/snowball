@@ -117,9 +117,11 @@ curriculum file. Unit tests: `tests/test_world.py`.
 3. Training-axis **κ** compared with 0.74 (section 5.4).
 
 ### 5.4 κ for word learning (Frank 2026 method; see docs/kappa_method.md)
-- At every logged main-training checkpoint, compute held-out surprisal for each CDI word (`cdi_words.txt`, MIT),
-  using the readout in github.com/mcfrank/acceleration.
-- Fit a per-word sigmoid in log10(tokens). κ = 0.434 / ParamScale.
+- Logged at 40 log-spaced points per main run (`--cdi_points 40`). `analysis/cdi.py`: held-out surprisal of each
+  single-token CDI word (`cdi_words.txt`, MIT; with a leading space) in up to 30 contexts per word from `childes_val`,
+  using the last 64 tokens of context. This is cheaper than Frank's 200 contexts / 128 tokens, a stated deviation.
+- `analysis/kappa.py`: Frank's 4-parameter logistic per word in **log10(words seen)**. Keep words with
+  0.01 < ParamScale < 10 and a surprisal range > 1 nat. κ_w = 0.434 / ParamScale. Report the median κ_w with a bootstrap CI.
 - This gives the **training-axis κ**. Its published language-model reference is **≈ 0.74**. The ≈ 1.2 in the brief
   comes from a ladder of separately trained models (development-axis κ), so it is **not** the comparison for our number.
   Children ≈ 10-13. We compare with 0.74 (D2). A ladder is optional, only if quota is left.
@@ -131,6 +133,7 @@ of background facts across checkpoints.
 
 ## 6. Pilot (Phase 2) and its gate
 
+Runs on Kaggle (the lead chose this over a ~3 h laptop run, 2026-12-26), so the Phase 3 runner is built first.
 Plain model, ~10M-word slice of the curriculum (same mix and order) plus **all** planted sentences, 1 seed.
 Towns are planted in the first 20% of the slice. The probe runs at 2 checkpoints (50% and 100% of the pilot), plus one early probe (25%, just after planting) to see whether anything can be learned that early.
 
