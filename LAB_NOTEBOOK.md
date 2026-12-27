@@ -162,3 +162,10 @@ Append-only. Each entry: date, session id, what was decided or found, in plain w
   passes). Not changed overnight: rule 7 and the written fallback order come first.
 - Launched pilot16 (fallback 1) and pilot16big (fallback 2, cumulative) on Kaggle, both with the fast quiz and the
   two-GPU overlap runner. Bundle commit 6e129c90.
+
+## 2026-12-27 ~06:15 (f25963) Fallback (2) failed too; decision written for the lead
+- pilot16big (16 mentions, 12x512, 46M params): G1 fail (0.199 vs 0.202, rho 0.02), G2 fail (HR 0.96), divergence
+  flag (smoothed loss 7.26 after 10%; final 6.44 after 251 steps). Overlap mode and fast quiz worked on Kaggle:
+  bgquiz 35 s (was 147 s on a 2.3x smaller model), probes ~1,630 s each.
+- pilot16 (fallback 1) still queued at 06:15. Per A1 it is reported when done; no further changes overnight.
+- Options for the lead: docs/decision_pilot_too_short.md (recommended: gate at the main run's own 25% checkpoint).
