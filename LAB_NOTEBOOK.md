@@ -109,3 +109,10 @@ Append-only. Each entry: date, session id, what was decided or found, in plain w
 - `tests/test_pilot_gate.py`: on made-up results with effects the gate passes; with no effects G1 and G2 fail.
 - Added lifelines 0.30.3 + pandas 2.3.3 (Cox model) to the venv and requirements.txt.
 - `kaggle/watch.py`: waits for an already-pushed plan and continues it across sessions like `launch.py run`.
+
+## 2026-12-27 (f25963) Repository public; CloudRift grant applied for
+- The lead approved making the code public: https://github.com/levtheduck-web/snowball (MIT code, CC0 town world,
+  tokenizer CC BY-NC-SA 4.0; no curriculum text in git; history scanned for secrets first).
+- The lead sent the CloudRift AI Grant application ($150: RTX 4090 for the main study and follow-ups, RTX PRO 6000 for
+  a 27B fine-tune in Big Bang's project). Reviews every two weeks. AMD Developer Cloud request is drafted, held until
+  the pilot passes. Texts: docs/applications.md.

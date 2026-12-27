@@ -1,6 +1,6 @@
 # Free compute applications (drafts, 2026-12-27, for the lead to check before sending)
 
-Nothing has been sent. All fields are filled in; the lead submits. Never add a payment card on either site.
+CloudRift: SENT by the lead on 2026-12-27 (night), asking $150. AMD: not sent yet (send after the pilot passes; its credit expires 10-30 days after deposit). Never add a payment card on either site.
 
 ## 1. CloudRift AI Grant (deadline 2026-12-31, reviewed every two weeks): https://cloudrift.ai/ai-grant#apply
 Form fields: links, 3-5 sentence description, GPUs needed, amount ($100-1,000), past work (optional).
