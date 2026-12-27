@@ -84,7 +84,18 @@ def main():
     t = time.time()
     p = subprocess.run(cmd[:-1] + [state] + ["--work"] + [work2], capture_output=True, text=True, check=True)
     assert "RUN" not in p.stdout, p.stdout
-    print(f"SMOKE OK: first session {t1:.0f}s, resumed session {time.time() - t:.0f}s with nothing rerun")
+    t2 = time.time() - t
+
+    # Overlap mode (two GPUs on Kaggle; here both "GPUs" are the CPU): same stages, same item verdicts.
+    plan["overlap"] = True
+    json.dump(plan, open(os.path.join(b, "plans", "smoke.json"), "w"))
+    work3 = os.path.join(s, "work3")
+    subprocess.run(cmd[:-1] + [os.path.join(s, "nostate"), "--work", work3], check=True)
+    for f in ["bgquiz_0.250.json", "probe_0.250.json", "bgquiz_1.000.json", "probe_1.000.json"]:
+        r1 = json.load(open(os.path.join(work, "out", "smoke", f)))
+        r3 = json.load(open(os.path.join(work3, "out", "smoke", f)))
+        assert [(i["item_id"], i["learned_step"]) for i in r1["items"]] == [(i["item_id"], i["learned_step"]) for i in r3["items"]], f
+    print(f"SMOKE OK: first session {t1:.0f}s, resumed session {t2:.0f}s with nothing rerun, overlap mode same results")
 
 
 if __name__ == "__main__":

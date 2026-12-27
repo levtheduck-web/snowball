@@ -133,3 +133,10 @@ Append-only. Each entry: date, session id, what was decided or found, in plain w
 - Noted, NOT changed: main training is bf16 on a T4, which has no native bf16 (emulated, slow). Precision is
   pre-registered (section 3); changing it would need a dated amendment and the lead's say.
 - Known: on the Mac's MPS backend the new quiz can stall (new shapes per batch); Kaggle (CUDA) is the target.
+
+## 2026-12-27 ~23:30 (f25963) Runner: use both Kaggle GPUs (overlap), atomic snapshots
+- Kaggle's T4 x2 gives two GPUs; we used one. kaggle/runner.py now (plan key "overlap", default auto = 2+ GPUs)
+  trains on GPU 0 while GPU 1 runs each finished snapshot's quiz and probe. Same commands, same results files,
+  same resume rules; only waiting overlaps. One-GPU order unchanged.
+- training/train.py writes snapshots to .tmp and renames, so GPU 1 never reads a half-written file.
+- kaggle/smoke_test.py adds an overlap run: every item's learned step equals the one-GPU run. SMOKE OK.

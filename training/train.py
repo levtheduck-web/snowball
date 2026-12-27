@@ -150,7 +150,8 @@ def main():
             f = snap_steps[step]
             torch.save({"model": {k: v.to(torch.bfloat16) for k, v in model.state_dict().items()}, "config": cfg.to_dict(),
                         "step": step, "tokens": tokens, "words": words_at(meta, tokens), "fraction": f},
-                       os.path.join(a.out, f"snap_{f:.3f}.pt"))
+                       os.path.join(a.out, f"snap_{f:.3f}.pt.tmp"))
+            os.replace(os.path.join(a.out, f"snap_{f:.3f}.pt.tmp"), os.path.join(a.out, f"snap_{f:.3f}.pt"))  # never half-written
         if step % a.resume_every == 0 or step == total:
             torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "step": step,
                         "elapsed": elapsed + time.time() - t0, "rng": torch.get_rng_state()}, last + ".tmp")

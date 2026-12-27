@@ -34,7 +34,15 @@ def remaining(plan):
     return plan["session_seconds"] - (time.time() - START)
 
 
-def run(cmd, plan, cwd):
+def gpu_count(py):
+    try:
+        r = subprocess.run(py + ["-c", "import torch; print(torch.cuda.device_count())"], capture_output=True, text=True, timeout=120)
+        return int(r.stdout.strip() or 0)
+    except Exception:
+        return 0
+
+
+def run(cmd, plan, cwd, env=None):
     """Run a stage; stop it before the session limit so outputs get saved. Returns True if it finished."""
     budget = remaining(plan) - plan["save_margin_seconds"]
     if budget <= 60:
@@ -42,7 +50,7 @@ def run(cmd, plan, cwd):
         return False
     log("RUN " + " ".join(cmd))
     try:
-        p = subprocess.run(cmd, cwd=cwd, timeout=budget)
+        p = subprocess.run(cmd, cwd=cwd, timeout=budget, env=env)
     except subprocess.TimeoutExpired:
         log("stopped at the session time limit; will resume next session")
         return False
@@ -91,22 +99,14 @@ def main():
         status["elapsed_seconds"] = round(time.time() - START)
         json.dump(status, open(os.path.join(out, "status.json"), "w"), indent=1)
 
-    # 1. train
+    train_cmd = py + [os.path.join(code, "training", "train.py"), "--data", data, "--out", train_dir,
+                      "--seed", str(plan["seed"]), "--snapshots", ",".join(str(f) for f in fracs)] + plan.get("train_args", [])
+    if plan.get("cdi"):
+        train_cmd += ["--cdi", os.path.join(code, "data", plan["cdi"])]
     final_snap = os.path.join(train_dir, f"snap_{max(fracs):.3f}.pt")
-    if not os.path.exists(final_snap):
-        cmd = py + [os.path.join(code, "training", "train.py"), "--data", data, "--out", train_dir,
-                    "--seed", str(plan["seed"]), "--snapshots", ",".join(str(f) for f in fracs)] + plan.get("train_args", [])
-        if plan.get("cdi"):
-            cmd += ["--cdi", os.path.join(code, "data", plan["cdi"])]
-        if not run(cmd, plan, code) or not os.path.exists(final_snap):
-            status["stages"]["train"] = "incomplete"
-            write_status()
-            return
-    status["stages"]["train"] = "done"
-    write_status()
 
-    # 2-3. quizzes and probes, earliest snapshot first
-    for f in sorted(fracs):
+    def stages(f):
+        """The quiz and probe commands for snapshot f, as (name, result path, command)."""
         snap = os.path.join(train_dir, f"snap_{f:.3f}.pt")
         for stage, items, extra in (
                 ("bgquiz", plan.get("bgquiz", "facts/background_quiz.jsonl"), ["--cap", "0"]),
@@ -115,18 +115,78 @@ def main():
                 continue
             name = f"{stage}_{f:.3f}"
             res = os.path.join(out, f"{name}.json")
+            yield name, res, py + [os.path.join(code, "probes", "probe.py"), "--snapshot", snap,
+                                   "--items", os.path.join(code, items), "--world", os.path.join(code, "facts", "world.json"),
+                                   "--replay", data, "--seed", str(plan["seed"]), "--out", res + ".partial"] + extra
+
+    def do_stages(f, env=None):
+        for name, res, cmd in stages(f):
             if not os.path.exists(res):
-                tmp = res + ".partial"
-                cmd = py + [os.path.join(code, "probes", "probe.py"), "--snapshot", snap,
-                            "--items", os.path.join(code, items), "--world", os.path.join(code, "facts", "world.json"),
-                            "--replay", data, "--seed", str(plan["seed"]), "--out", tmp] + extra
-                if not run(cmd, plan, code):
+                if not run(cmd, plan, code, env):
                     status["stages"][name] = "incomplete"
                     write_status()
-                    return
-                os.replace(tmp, res)
+                    return False
+                os.replace(res + ".partial", res)
             status["stages"][name] = "done"
             write_status()
+        return True
+
+    overlap = plan.get("overlap", "auto")
+    if overlap == "auto":
+        overlap = gpu_count(py) >= 2
+    if overlap and not os.path.exists(final_snap):
+        # Two GPUs: training keeps going on GPU 0 while GPU 1 quizzes and probes each finished snapshot.
+        # Same commands and results as the one-GPU order; only the waiting overlaps.
+        log("overlap mode: training on GPU 0, probes on GPU 1")
+        tr = subprocess.Popen(train_cmd, cwd=code, env={**os.environ, "CUDA_VISIBLE_DEVICES": "0"})
+        gpu1 = {**os.environ, "CUDA_VISIBLE_DEVICES": "1"}
+        try:
+            for f in sorted(fracs):
+                snap = os.path.join(train_dir, f"snap_{f:.3f}.pt")
+                while not os.path.exists(snap):
+                    if tr.poll() is not None:
+                        break
+                    if remaining(plan) - plan["save_margin_seconds"] <= 60:
+                        log("session time limit while training; will resume next session")
+                        status["stages"]["train"] = "incomplete"
+                        write_status()
+                        return
+                    time.sleep(20)
+                if not os.path.exists(snap):
+                    raise SystemExit(f"training ended (exit {tr.returncode}) without {os.path.basename(snap)}")
+                if not do_stages(f, gpu1):
+                    return
+            left = remaining(plan) - plan["save_margin_seconds"]
+            try:
+                tr.wait(timeout=max(1, left))
+            except subprocess.TimeoutExpired:
+                log("session time limit while training; will resume next session")
+                status["stages"]["train"] = "incomplete"
+                write_status()
+                return
+            if tr.returncode != 0:
+                raise SystemExit(f"training failed with exit code {tr.returncode}")
+        finally:
+            if tr.poll() is None:
+                tr.terminate()
+                try:
+                    tr.wait(timeout=120)
+                except subprocess.TimeoutExpired:
+                    tr.kill()
+
+    # 1. train (one GPU, or the overlap run above already finished it)
+    if not os.path.exists(final_snap):
+        if not run(train_cmd, plan, code) or not os.path.exists(final_snap):
+            status["stages"]["train"] = "incomplete"
+            write_status()
+            return
+    status["stages"]["train"] = "done"
+    write_status()
+
+    # 2-3. quizzes and probes, earliest snapshot first (anything not done yet)
+    for f in sorted(fracs):
+        if not do_stages(f):
+            return
 
     status["done"] = True
     write_status()
