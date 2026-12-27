@@ -1,0 +1,5 @@
+numpy==2.5.5
+pyarrow==27.0.0
+pytest==9.2.0
+tokenizers==0.22.2
+torch==2.16.0
