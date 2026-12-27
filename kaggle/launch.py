@@ -114,7 +114,14 @@ def push(plan, with_state):
                "enable_internet": False, "machine_shape": "NvidiaTeslaT4", "dataset_sources": sources,
                "competition_sources": [], "kernel_sources": [], "model_sources": []},
               open(os.path.join(k, "kernel-metadata.json"), "w"), indent=1)
-    print(sh(["kaggle", "kernels", "push", "-p", k]))
+    while True:      # Kaggle runs at most 2 GPU jobs at once: wait for a free slot instead of failing
+        out = sh(["kaggle", "kernels", "push", "-p", k], check=False)
+        if "Maximum batch GPU session count" not in out:
+            break
+        print(time.strftime("%H:%M"), "both Kaggle GPU slots busy; retrying in 5 min", flush=True); time.sleep(300)
+    if "successfully pushed" not in out:
+        raise SystemExit("push failed: " + out)
+    print(out)
 
 
 def status(plan):
