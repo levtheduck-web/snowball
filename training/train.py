@@ -5,6 +5,8 @@
   windows i*B .. i*B+B-1, so the model sees the curriculum front to back.
 - Optimizer step = --accum micro-batches of --batch windows (default 65,536 tokens).
 - AdamW, linear warmup then cosine decay to 10% of peak, gradient clipping 1.0, bf16 autocast on GPU.
+- --device xla runs the same steps on a TPU (torch_xla; bf16 autocast there is native, on a T4 it is emulated).
+  Files it writes are the same as on GPU (tensors are moved to the CPU before saving).
 - Snapshots (weights only, bf16) at the fractions in --snapshots; a full resumable state in last.pt
   every --resume_every steps, so a killed session (e.g. Kaggle) restarts where it stopped.
 - cdi.jsonl (with --cdi): mean surprisal of each toddler-list word at --cdi_points log-spaced steps, for κ.
@@ -97,14 +99,20 @@ def main():
     snaps = sorted(float(x) for x in a.snapshots.split(","))
     snap_steps = {max(1, round(f * total)): f for f in snaps}
 
+    xla = a.device == "xla"
+    if xla:
+        import torch_xla.core.xla_model as xm
+        dev = xm.xla_device()
+    else:
+        dev = a.device
     torch.manual_seed(a.seed); np.random.seed(a.seed)
-    model = gpt.GPT(cfg).to(a.device)
+    model = gpt.GPT(cfg).to(dev)
     params = gpt.n_params(model)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, betas=(0.9, 0.95), weight_decay=0.1)
     step, elapsed = 0, 0.0
     last = os.path.join(a.out, "last.pt")
     if os.path.exists(last):
-        st = torch.load(last, map_location=a.device, weights_only=False)
+        st = torch.load(last, map_location="cpu" if xla else a.device, weights_only=False)
         model.load_state_dict(st["model"]); opt.load_state_dict(st["opt"]); step = st["step"]; elapsed = st["elapsed"]
         torch.set_rng_state(st["rng"].cpu())
         print(f"resumed at step {step}/{total}")
@@ -117,7 +125,8 @@ def main():
     if cdi_rows:
         cdi_steps = {int(round(math.exp(math.log(total) * i / (a.cdi_points - 1)))) for i in range(a.cdi_points)}
         cdi_log = open(os.path.join(a.out, "cdi.jsonl"), "a")
-    use_amp = a.device in ("cuda", "mps")
+    use_amp = a.device in ("cuda", "mps", "xla")
+    save = (lambda obj, path: xm.save(obj, path)) if xla else torch.save  # xm.save moves tensors to the CPU
     t0 = time.time()
     model.train()
     while step < total and (not a.max_steps or step < a.max_steps):
@@ -127,12 +136,14 @@ def main():
         for m in range(a.accum):
             start = (step * a.accum + m) * a.batch * a.ctx
             x = np.stack([data[start + i * a.ctx: start + i * a.ctx + win] for i in range(a.batch)]).astype(np.int64)
-            x = torch.from_numpy(x).to(a.device)
+            x = torch.from_numpy(x).to(dev)
             with torch.autocast(a.device if a.device != "cpu" else "cpu", dtype=torch.bfloat16, enabled=use_amp):
                 _, loss = model(x[:, :-1], x[:, 1:])
             (loss / a.accum).backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         opt.step()
+        if xla:
+            xm.mark_step()  # run the traced step on the TPU
         step += 1
         if not math.isfinite(loss.item()):
             raise SystemExit(f"loss is not finite at step {step}")
@@ -145,15 +156,15 @@ def main():
             print(rec, flush=True)
         if step in cdi_steps:
             cdi_log.write(json.dumps({"step": step, "tokens": tokens, "words": words_at(meta, tokens),
-                                      "surprisal": cdi.score(model, cdi_rows, a.device)}) + "\n"); cdi_log.flush()
+                                      "surprisal": cdi.score(model, cdi_rows, dev)}) + "\n"); cdi_log.flush()
         if step in snap_steps:
             f = snap_steps[step]
-            torch.save({"model": {k: v.to(torch.bfloat16) for k, v in model.state_dict().items()}, "config": cfg.to_dict(),
+            save({"model": {k: v.to(torch.bfloat16) for k, v in model.state_dict().items()}, "config": cfg.to_dict(),
                         "step": step, "tokens": tokens, "words": words_at(meta, tokens), "fraction": f},
                        os.path.join(a.out, f"snap_{f:.3f}.pt.tmp"))
             os.replace(os.path.join(a.out, f"snap_{f:.3f}.pt.tmp"), os.path.join(a.out, f"snap_{f:.3f}.pt"))  # never half-written
         if step % a.resume_every == 0 or step == total:
-            torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "step": step,
+            save({"model": model.state_dict(), "opt": opt.state_dict(), "step": step,
                         "elapsed": elapsed + time.time() - t0, "rng": torch.get_rng_state()}, last + ".tmp")
             os.replace(last + ".tmp", last)
     print(json.dumps({"done": step >= total, "step": step, "total": total}))

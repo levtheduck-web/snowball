@@ -177,3 +177,11 @@ Append-only. Each entry: date, session id, what was decided or found, in plain w
   (was 13.3).
 - Per Amendment A1 both fallbacks have now failed: reported to the lead, no further changes. Same reading as before:
   ~240 steps is too few to learn facts at all, whatever the dose. Decision: docs/decision_pilot_too_short.md.
+
+## 2026-12-27 ~08:20 (f25963) Lead picked idea 5: train on Kaggle's free TPU
+- training/train.py: --device xla (torch_xla, one TPU core). Same data order, model, batch, optimizer and bf16
+  autocast; on the TPU bf16 is native (a T4 emulates it). CPU/GPU path unchanged (38 tests pass, 2-step CPU run).
+- kaggle/tpu_test.py: 120 pilot steps on a TpuV5E8 session to measure speed against the T4 pilot (~5.4 s/step) and
+  check the loss follows the same path (T4 pilot: 6.375 at step 50, 5.826 at step 100). Separate weekly quota.
+- Not an amendment: no setting in PREREGISTRATION.md changes. If the main run uses the TPU, that is recorded here
+  before it starts; probes stay on the T4s.
