@@ -1,0 +1,7 @@
+.venv/
+data/raw/
+data/clean/
+models/checkpoints/
+*.pt
+__pycache__/
+.pytest_cache/
