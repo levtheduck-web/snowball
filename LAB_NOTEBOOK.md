@@ -225,3 +225,11 @@ Append-only. Each entry: date, session id, what was decided or found, in plain w
   revealed accuracy stays 20-21% (chance 20%) from 25% to 100%; dose trend never positive and significant. G1 fails at every checkpoint.
 - Reading fixed in A4: the design does not teach the planted facts to this model. Next design (more mentions first,
   then a bigger model, per CLAUDE.md 3.7) is the lead's decision and needs a new amendment before its run.
+
+## 2026-12-27 ~18:10 (f25963): A5 practice run (pilot64q) launched on Kaggle
+- curriculum64 tokenized on the laptop with a chunked copy of train.py's tokenize_file (checked byte-identical on
+  pilot16.txt first): 154.6M tokens, 111.3M words, 2,358 main steps (old main: 2,262). 25% = step 590.
+- kaggle/plans/pilot64q.json: main schedule (full LR schedule over 2,358 steps), stopped with --max_steps 590,
+  snapshot at 0.25, background quiz only (probe_at empty). Pass check analysis/a5_practice_gate.py (frozen g1()),
+  written and committed before the run (f6c3732); dry run on old main seed 0 reproduces A3's G1 numbers.
+- Bundle 2,117 MB (commit f6c3732b). Expected ~1 h on a T4 (590 steps at ~5.4 s/step plus the quiz).
