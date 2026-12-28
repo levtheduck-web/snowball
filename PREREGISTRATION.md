@@ -252,3 +252,12 @@ Flashcards, growing brain, looped depth. Each is compared with the plain model o
   "main-run check" (fallback (1) already failed as a pilot).
 - Hardware: Kaggle T4 x2 (training on one card, probes on the other). Training may move to Kaggle's TPU only if a
   test shows the same loss path; that would be recorded in LAB_NOTEBOOK.md before use. The plan is otherwise unchanged.
+
+### A4. 2026-12-27 ~16:50 UTC-8 (f25963): one diagnostic after the failed A3 gate (lead chose this)
+- Reason: the A3 gate failed at 25% (G1, G2). The session also finished checkpoints 36%-100%. Before choosing a fix, the
+  lead wants to know if the model learned the planted background facts by the end, or never.
+- What is looked at: ONLY the background quiz files (bgquiz_*.json) of main seed 0, all 8 checkpoints, with the frozen
+  g1() from analysis/pilot_gate.py. The probe files of 36%-100% (new facts, the Snowball Index) stay unopened.
+- Reading, fixed now: if G1 passes at 100%, the gate came too early (facts get learned later in training); if G1 fails
+  at 100%, the design does not teach the facts (more mentions or a bigger model needed). Either way this is a
+  diagnostic: no main-test result is claimed from seed 0, and any new design is a new amendment before its run.
