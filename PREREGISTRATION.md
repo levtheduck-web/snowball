@@ -261,3 +261,19 @@ Flashcards, growing brain, looped depth. Each is compared with the plain model o
 - Reading, fixed now: if G1 passes at 100%, the gate came too early (facts get learned later in training); if G1 fails
   at 100%, the design does not teach the facts (more mentions or a bigger model needed). Either way this is a
   diagnostic: no main-test result is claimed from seed 0, and any new design is a new amendment before its run.
+
+### A5. 2026-12-27 ~17:15 UTC-8 (f25963): 64 mentions per fact, checked first by a short practice run (lead chose this)
+- Reason: A4 showed the planted background facts were never learned at 8 mentions (G1 fails at all 8 checkpoints of
+  main seed 0). CLAUDE.md order: more mentions first, then a bigger model.
+- Change: each planted line appears 8 times instead of once (8 -> 64 mentions per fact): facts/planted64.jsonl, made by
+  data/prep/make_planted_n.py 8 (copy j goes j/8 of the way to the same town's next mention; last mention copied in
+  place; same rule for every town; with N=2 it gives exactly the frozen 16-mention file, tested). Curriculum rebuilt
+  with data/prep/build_curriculum.py (data/clean/curriculum64.txt). Model, tokenizer, schedule, probes, quizzes,
+  analysis: unchanged (20.6M model, 8 checkpoints, cap 4000).
+- Practice run (plan pilot64q): the main schedule on curriculum64, stopped at 25% of its steps (--max_steps), so it is
+  exactly the first quarter of the new main run. Only the background quiz at 25%; no probe items are taught or scored.
+  Pass rule: frozen g1() (analysis/pilot_gate.py) passes on that quiz.
+- Pass: the new main run (plan main64_s0, seed 0) starts; A3's gate applies to it unchanged (G1 and G2 at 25%, then
+  the power check sets the number of seeds). Fail: stop and report; the next step would be a bigger model, as a new
+  amendment.
+- Old main seed 0 (8 mentions): its probe files of 36%-100% stay unopened and are not part of the study.
