@@ -233,3 +233,9 @@ Append-only. Each entry: date, session id, what was decided or found, in plain w
   snapshot at 0.25, background quiz only (probe_at empty). Pass check analysis/a5_practice_gate.py (frozen g1()),
   written and committed before the run (f6c3732); dry run on old main seed 0 reproduces A3's G1 numbers.
 - Bundle 2,117 MB (commit f6c3732b). Expected ~1 h on a T4 (590 steps at ~5.4 s/step plus the quiz).
+
+## 2026-12-27 evening: Snowball Graph (viewer/), a Desmos-style app to look at runs
+- viewer/build_data.py gathers loss, CDI word surprise and background-quiz scores from results/kaggle/*/out/* into
+  viewer/data.js (not committed); viewer/index.html graphs them. Command: `snowball-graph`.
+- It reads no probe_*.json at all, so main seed 0's probe files of 36%-100% stay unopened (A3/A4).
+- No analysis or pass rule uses it; it is for looking only.

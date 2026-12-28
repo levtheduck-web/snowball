@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Snowball Graph</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --line:#e2e2e2; --ink:#222; --soft:#777; --side:340px; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; font:14px/1.35 -apple-system, "Helvetica Neue", Arial, sans-serif; color:var(--ink); overflow:hidden; }
+  #side { position:absolute; left:0; top:0; bottom:0; width:var(--side); border-right:1px solid #ccc; display:flex; flex-direction:column; background:#fff; z-index:2; }
+  #top { display:flex; align-items:center; gap:6px; padding:8px 10px; background:#f6f6f6; border-bottom:1px solid #ddd; }
+  #top b { font-size:15px; flex:1; letter-spacing:.2px; }
+  .tbtn { border:1px solid #ccc; background:#fff; border-radius:5px; padding:3px 8px; cursor:pointer; font:inherit; font-size:13px; }
+  .tbtn:hover { background:#eef3fb; }
+  #list { flex:1; overflow-y:auto; }
+  .row { display:flex; align-items:stretch; border-bottom:1px solid var(--line); min-height:52px; position:relative; }
+  .row.focus { box-shadow:inset 3px 0 0 #2d70b3; }
+  .tab { width:44px; background:#f3f3f3; border-right:1px solid var(--line); display:flex; flex-direction:column; align-items:center; padding-top:4px; gap:4px; flex:none; }
+  .num { font-size:10px; color:#999; }
+  .dot { width:22px; height:22px; border-radius:50%; border:3px solid; cursor:pointer; background:var(--c); }
+  .dot.off { background:#fff; }
+  .body { flex:1; min-width:0; padding:6px 30px 6px 8px; }
+  .body input.expr { width:100%; border:0; outline:0; font:16px/1.4 "Times New Roman", Georgia, serif; font-style:italic; padding:6px 0 2px; background:transparent; }
+  .note { font-size:12px; color:var(--soft); }
+  .note.err { color:#c74440; }
+  .x { position:absolute; right:6px; top:14px; border:0; background:none; color:#aaa; font-size:18px; cursor:pointer; display:none; }
+  .row:hover .x { display:block; }
+  .slider { display:flex; align-items:center; gap:6px; margin-top:2px; }
+  .slider input[type=range] { flex:1; accent-color:#2d70b3; }
+  .play { width:24px; height:24px; border-radius:50%; border:1px solid #ccc; background:#fff; cursor:pointer; font-size:10px; }
+  #add { padding:10px; color:var(--soft); font-size:13px; }
+  #add select { font:inherit; margin-top:6px; width:100%; padding:4px; }
+  #foot { font-size:11px; color:#999; padding:6px 10px; border-top:1px solid var(--line); }
+  #graph { position:absolute; left:var(--side); right:0; top:0; bottom:0; }
+  canvas { display:block; width:100%; height:100%; cursor:grab; }
+  canvas.drag { cursor:grabbing; }
+  #corner { position:absolute; right:10px; top:10px; display:flex; flex-direction:column; gap:6px; align-items:flex-end; z-index:3; }
+  .seg { display:flex; border:1px solid #ccc; border-radius:6px; overflow:hidden; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .seg button { border:0; background:#fff; padding:5px 10px; cursor:pointer; font:inherit; font-size:13px; }
+  .seg button.on { background:#2d70b3; color:#fff; }
+  .iconbtn { width:34px; height:34px; border:1px solid #ccc; border-radius:6px; background:#fff; cursor:pointer; font-size:16px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  #tip { position:absolute; pointer-events:none; background:#fff; border:1px solid #bbb; border-radius:5px; padding:4px 8px; font-size:12px; box-shadow:0 2px 6px rgba(0,0,0,.15); display:none; z-index:4; white-space:nowrap; }
+  #axisname { position:absolute; left:calc(var(--side) + 12px); top:10px; font-size:12px; color:#555; background:rgba(255,255,255,.85); padding:2px 6px; border-radius:4px; z-index:3; }
+  #help { position:absolute; inset:0; background:rgba(0,0,0,.35); display:none; z-index:10; align-items:center; justify-content:center; }
+  #help .card { background:#fff; border-radius:10px; padding:20px 24px; max-width:620px; max-height:85vh; overflow:auto; box-shadow:0 10px 40px rgba(0,0,0,.3); }
+  #help code { font:15px "Times New Roman", Georgia, serif; font-style:italic; background:#f3f6fb; padding:1px 5px; border-radius:3px; }
+  #help td { padding:4px 8px; vertical-align:top; border-bottom:1px solid #eee; }
+</style>
+</head>
+<body>
+<div id="side">
+  <div id="top"><b>Snowball Graph</b><button class="tbtn" id="helpbtn">How to type</button><button class="tbtn" id="reset" title="Back to the starting graphs">Reset</button></div>
+  <div id="list"></div>
+  <div id="add">Click the empty row and type, or pick one:
+    <select id="pick"><option value="">Add a line...</option></select>
+  </div>
+  <div id="foot"></div>
+</div>
+<div id="graph"><canvas id="cv"></canvas></div>
+<div id="corner">
+  <div class="seg" id="mode"><button data-m="time" class="on">Over training</button><button data-m="dose">By town dose</button></div>
+  <div class="seg" id="scale"><button data-s="log" class="on">log x</button><button data-s="lin">plain x</button></div>
+  <button class="iconbtn" id="home" title="Zoom to fit">&#8962;</button>
+</div>
+<div id="axisname"></div>
+<div id="tip"></div>
+<div id="help"><div class="card">
+  <h3 style="margin-top:0">How to type a line</h3>
+  <table>
+    <tr><td><code>loss(main_s0)</code></td><td>How wrong the AI's next-word guesses are while it trains. Lower = it has learned more.</td></tr>
+    <tr><td><code>word(dog)</code></td><td>How surprised the AI is by the word "dog" in a sentence, over training. When this drops, it has "learned" the word, like a toddler. Add a run: <code>word(dog, pilot16big)</code></td></tr>
+    <tr><td><code>vocab(main_s0)</code></td><td>Average surprise over all 568 toddler words.</td></tr>
+    <tr><td><code>known(main_s0)</code></td><td>Town quiz score for facts the AI was told during training (in %). Chance = 20%.</td></tr>
+    <tr><td><code>unknown(main_s0)</code></td><td>Town quiz score for facts it was never told. Should stay at 20%. If "known" rises above this, it learned the facts.</td></tr>
+    <tr><td><code>towns(main_s0, c)</code></td><td>Switches to "By town dose": one dot per town. Across = how many facts that town had, up = quiz score. <code>c</code> is a slider for the training point.</td></tr>
+    <tr><td><code>c = 0.25</code></td><td>Makes a slider. Press play to watch it change over training.</td></tr>
+    <tr><td><code>y = 20</code></td><td>Any formula in x, like Desmos: <code>y = 20</code> (chance), <code>y = 9 - 0.4*log(x)</code> to draw a guess over the data.</td></tr>
+  </table>
+  <p class="note">Runs here: <span id="runnames"></span>. Drag to move, scroll to zoom, hover a line to read it. To pull in new results, run <code>snowball-graph</code> again.</p>
+  <p class="note">This app never opens the new-fact files (probe_*.json), so main_s0's 36%-100% results stay unopened, as the study requires.</p>
+  <button class="tbtn" onclick="help.style.display='none'">Close</button>
+</div></div>
+<script src="data.js"></script>
+<script>
+const D = window.SNOWBALL || { runs:{} , built:"never" };
+const RUNS = Object.keys(D.runs);
+const MAIN = D.runs.main_s0 ? "main_s0" : RUNS[0];
+const COLORS = ["#c74440","#2d70b3","#388c46","#6042a6","#fa7e19","#000000","#e0518f","#1aa3a3"];
+const $ = s => document.querySelector(s);
+const cv = $("#cv"), ctx = cv.getContext("2d"), tip = $("#tip"), help = $("#help");
+
+const DEFAULTS = [
+  "loss(main_s0)", "loss(pilot16big)", "word(dog)", "word(the)", "known(main_s0)", "unknown(main_s0)", "y = 20",
+  "towns(main_s0, c)", "c = 0.25",
+];
+let state = load() || { exprs: DEFAULTS.map((t,i)=>({ t, on:true, c:COLORS[i % COLORS.length] })), mode:"time", log:true };
+let view = null;               // {x0,x1,y0,y1} per mode
+const views = { time:null, dose:null };
+let focusIdx = -1;
+
+function save(){ localStorage.setItem("snowball-graph", JSON.stringify(state)); }
+function load(){ try { return JSON.parse(localStorage.getItem("snowball-graph")); } catch(e){ return null; } }
+
+// ---------- expressions ----------
+const sliders = {};             // name -> value
+function parse(t){
+  t = t.trim();
+  if (!t) return { kind:"empty" };
+  let m;
+  if ((m = t.match(/^([a-wz])\s*=\s*(-?[\d.]+)$/i))) return { kind:"slider", name:m[1], v:parseFloat(m[2]) };
+  if ((m = t.match(/^(\w+)\s*\(\s*([^)]*)\)$/))) {
+    const fn = m[1].toLowerCase(), args = m[2].split(",").map(s=>s.trim().replace(/^["']|["']$/g,"")).filter(Boolean);
+    const runOf = a => a === undefined ? MAIN : a;
+    const checkRun = r => { if (!D.runs[r]) throw `no run called "${r}". Runs: ${RUNS.join(", ")}`; return r; };
+    if (fn === "loss") { const r = checkRun(runOf(args[0])); const R = D.runs[r];
+      return { kind:"data", x:"time", label:`loss, ${r}`, pts:R.loss, note:`${fmtN(R.params)} settings, read ${fmtW(R.total_words)} words` }; }
+    if (fn === "word") { if (!args[0]) throw "type a word, like word(dog)"; const w = args[0].toLowerCase(), r = checkRun(runOf(args[1]));
+      const pts = D.runs[r].words[w]; if (!pts) throw `"${w}" is not one of the 568 toddler words. Try dog, ball, milk, the`;
+      const drop = pts[0][1] - pts[pts.length-1][1];
+      return { kind:"data", x:"time", label:`"${w}" surprise, ${r}`, pts, note:`surprise fell ${drop.toFixed(1)} from start to end` }; }
+    if (fn === "vocab") { const r = checkRun(runOf(args[0])); const W = Object.values(D.runs[r].words); if (!W.length) throw "no word data";
+      const pts = W[0].map((p,i)=>[p[0], W.reduce((s,a)=>s+a[i][1],0)/W.length]);
+      return { kind:"data", x:"time", label:`all ${W.length} words, ${r}`, pts, note:"average surprise over the toddler word list" }; }
+    if (fn === "known" || fn === "unknown") { const r = checkRun(runOf(args[0])); const R = D.runs[r];
+      if (!R.quiz.length) throw `${r} has no town quiz yet`;
+      const key = fn === "known" ? "revealed" : "unrevealed";
+      const pts = R.quiz.map(q=>[q.words || q.frac*R.total_words, 100*q[key]]);
+      const last = pts[pts.length-1][1];
+      return { kind:"data", x:"time", label:`${fn === "known" ? "told" : "never told"} facts %, ${r}`, pts, dots:true,
+        note:`${last.toFixed(1)}% at the end (chance is 20%)` }; }
+    if (fn === "towns") { const r = checkRun(runOf(args[0])); const R = D.runs[r]; if (!R.quiz.length) throw `${r} has no town quiz yet`;
+      const s = args[1] || "c";
+      return { kind:"data", x:"dose", label:`towns, ${r}`, dots:true, scatter:true, dyn:() => {
+        const want = sliders[s] !== undefined ? sliders[s] : R.quiz[0].frac;
+        const q = R.quiz.reduce((b,q)=>Math.abs(q.frac-want) < Math.abs(b.frac-want) ? q : b);
+        return { pts: q.towns.map(p=>[p[0], 100*p[1]]), note:`at ${Math.round(q.frac*100)}% of training` + (sliders[s]===undefined ? ` (add ${s} = 0.25 for a slider)` : "") };
+      } }; }
+    throw `unknown: ${fn}(). Try loss, word, vocab, known, unknown, towns`;
+  }
+  let body = t.replace(/^y\s*=\s*/i, "");
+  const ok = body.replace(/\b(x|log|ln|exp|sqrt|sin|cos|tan|abs|pi|e|min|max)\b/g, "").replace(/[a-z]/gi, ch => sliders[ch] !== undefined ? "" : ch);
+  if (/[a-z_]/i.test(ok)) throw "formulas can use x, numbers, + - * / ^ and log, exp, sqrt";
+  const js = body.replace(/\^/g,"**").replace(/\bln\b/g,"Math.log").replace(/\blog\b/g,"Math.log10")
+    .replace(/\b(exp|sqrt|sin|cos|tan|abs|min|max)\b/g,"Math.$1").replace(/\bpi\b/g,"Math.PI").replace(/\be\b/g,"Math.E")
+    .replace(/(\d)\s*(x|\()/g, "$1*$2");
+  const names = Object.keys(sliders);
+  const f = new Function("x", ...names, `return (${js});`);
+  f(1, ...names.map(n=>sliders[n]));
+  return { kind:"fn", label:"y = " + body, f:x => f(x, ...names.map(n=>sliders[n])) };
+}
+
+function compile(){
+  for (const k in sliders) delete sliders[k];
+  for (const e of state.exprs) { try { const p = parse(e.t); if (p.kind === "slider") sliders[p.name] = e.v ?? p.v; } catch(_){} }
+  for (const e of state.exprs) {
+    try { e.p = parse(e.t); e.err = null; } catch(err) { e.p = null; e.err = String(err.message || err); }
+  }
+}
+
+// ---------- sidebar ----------
+function renderList(){
+  compile();
+  const L = $("#list"); L.innerHTML = "";
+  const rows = [...state.exprs, { t:"", on:true, c:COLORS[state.exprs.length % COLORS.length], ghost:true }];
+  rows.forEach((e, i) => {
+    const row = document.createElement("div"); row.className = "row" + (i === focusIdx ? " focus" : "");
+    const p = e.p;
+    const tab = document.createElement("div"); tab.className = "tab";
+    tab.innerHTML = `<span class="num">${i+1}</span>`;
+    if (p && (p.kind === "data" || p.kind === "fn")) {
+      const dot = document.createElement("div"); dot.className = "dot" + (e.on ? "" : " off");
+      dot.style.setProperty("--c", e.c); dot.style.borderColor = e.c; dot.title = "Show / hide";
+      dot.onclick = () => { e.on = !e.on; save(); renderList(); draw(); };
+      tab.appendChild(dot);
+    }
+    row.appendChild(tab);
+    const body = document.createElement("div"); body.className = "body";
+    const inp = document.createElement("input"); inp.className = "expr"; inp.value = e.t; inp.spellcheck = false;
+    inp.placeholder = e.ghost ? "type here, e.g. word(ball)" : "";
+    inp.onfocus = () => { focusIdx = i; row.classList.add("focus"); };
+    inp.oninput = () => {
+      if (e.ghost) { state.exprs.push({ t:inp.value, on:true, c:e.c }); focusIdx = state.exprs.length - 1; save(); renderList(); refocus(); return; }
+      e.t = inp.value; delete e.v; save(); compile(); updateNotes(); draw();
+    };
+    inp.onkeydown = ev => {
+      if (ev.key === "Enter") { focusIdx = Math.min(i + 1, state.exprs.length); renderList(); refocus(); }
+      if (ev.key === "Backspace" && !inp.value && !e.ghost) { state.exprs.splice(i,1); focusIdx = Math.max(0, i-1); save(); renderList(); refocus(); draw(); ev.preventDefault(); }
+    };
+    body.appendChild(inp);
+    const note = document.createElement("div"); note.className = "note"; note.dataset.i = i; body.appendChild(note);
+    if (p && p.kind === "slider") {
+      const s = document.createElement("div"); s.className = "slider";
+      const play = document.createElement("button"); play.className = "play"; play.textContent = "\u25B6";
+      const r = document.createElement("input"); r.type = "range"; r.min = 0; r.max = 1; r.step = 0.001; r.value = sliders[p.name];
+      const setV = v => { e.v = v; sliders[p.name] = v; e.t = `${p.name} = ${v.toFixed(3).replace(/0+$/,"").replace(/\.$/,"")}`; inp.value = e.t; save(); compile(); updateNotes(); draw(); };
+      r.oninput = () => setV(parseFloat(r.value));
+      let timer = null;
+      play.onclick = () => {
+        if (timer) { clearInterval(timer); timer = null; play.textContent = "\u25B6"; return; }
+        play.textContent = "\u275A\u275A";
+        timer = setInterval(() => { let v = parseFloat(r.value) + 0.01; if (v > 1) v = 0; r.value = v; setV(v); }, 60);
+      };
+      s.append(play, document.createTextNode("0"), r, document.createTextNode("1"));
+      body.appendChild(s);
+    }
+    row.appendChild(body);
+    if (!e.ghost) { const x = document.createElement("button"); x.className = "x"; x.innerHTML = "&times;"; x.title = "Delete";
+      x.onclick = () => { state.exprs.splice(i,1); save(); renderList(); draw(); }; row.appendChild(x); }
+    L.appendChild(row);
+  });
+  updateNotes();
+}
+function refocus(){ const ins = document.querySelectorAll("#list input.expr"); const el = ins[focusIdx]; if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
+function updateNotes(){
+  document.querySelectorAll("#list .note").forEach(n => {
+    const e = state.exprs[+n.dataset.i]; if (!e) { n.textContent = ""; return; }
+    n.className = "note" + (e.err ? " err" : "");
+    if (e.err) { n.textContent = e.err; return; }
+    const p = e.p; if (!p) { n.textContent = ""; return; }
+    let txt = p.dyn ? p.dyn().note : (p.note || "");
+    if (p.kind === "data" && p.x !== state.mode) txt = `(shows in "${p.x === "dose" ? "By town dose" : "Over training"}") ` + txt;
+    if (p.kind === "slider") txt = `slider: 0 = start of training, 1 = end`;
+    n.textContent = txt;
+  });
+}
+
+// ---------- graph ----------
+let W = 0, H = 0, dpr = 1;
+function resize(){ dpr = devicePixelRatio || 1; const r = cv.getBoundingClientRect(); W = r.width; H = r.height; cv.width = W*dpr; cv.height = H*dpr; draw(); }
+const logx = () => state.mode === "time" && state.log;
+const tx = x => logx() ? Math.log10(Math.max(x, 1e-9)) : x;
+const itx = u => logx() ? Math.pow(10, u) : u;
+function sx(x){ const v = views[state.mode]; return (tx(x) - v.x0) / (v.x1 - v.x0) * W; }
+function sy(y){ const v = views[state.mode]; return H - (y - v.y0) / (v.y1 - v.y0) * H; }
+function seriesNow(){
+  const out = [];
+  state.exprs.forEach(e => {
+    if (!e.on || !e.p) return;
+    if (e.p.kind === "data" && e.p.x === state.mode) out.push({ e, pts: e.p.dyn ? e.p.dyn().pts : e.p.pts, p:e.p });
+    if (e.p.kind === "fn") out.push({ e, fn:e.p.f, p:e.p });
+  });
+  return out;
+}
+function fit(){
+  const S = seriesNow().filter(s => s.pts);
+  let x0=Infinity, x1=-Infinity, y0=Infinity, y1=-Infinity;
+  for (const s of S) for (const [x,y] of s.pts) { if (logx() && x <= 0) continue; const u = tx(x); x0=Math.min(x0,u); x1=Math.max(x1,u); y0=Math.min(y0,y); y1=Math.max(y1,y); }
+  if (!isFinite(x0)) { x0 = state.mode === "dose" ? 0 : (logx()?4:0); x1 = state.mode === "dose" ? 32 : (logx()?8:1e8); y0 = 0; y1 = 10; }
+  if (state.mode === "dose") { x0 = Math.min(x0, 0); x1 = Math.max(x1, 32); y0 = Math.min(y0, 0); y1 = Math.max(y1, 40); }
+  if (x1 - x0 < 1e-9) { x0 -= 1; x1 += 1; } if (y1 - y0 < 1e-9) { y0 -= 1; y1 += 1; }
+  const px = (x1-x0)*0.06, py = (y1-y0)*0.12;
+  views[state.mode] = { x0:x0-px, x1:x1+px, y0:y0-py, y1:y1+py };
+}
+function niceStep(span, target){ const raw = span / target, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; }
+function fmtW(n){ if (n == null) return "?"; const a = Math.abs(n); return a >= 1e9 ? +(n/1e9).toPrecision(3)+"B" : a >= 1e6 ? +(n/1e6).toPrecision(3)+"M" : a >= 1e3 ? +(n/1e3).toPrecision(3)+"k" : +n.toPrecision(4)+""; }
+function fmtN(n){ return fmtW(n); }
+function fmtY(y, step){ const d = Math.max(0, -Math.floor(Math.log10(step))); return y.toFixed(Math.min(d, 6)); }
+
+function draw(){
+  if (!W) return;
+  if (!views[state.mode]) fit();
+  const v = views[state.mode];
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle = "#fff"; ctx.fillRect(0,0,W,H);
+  // grid
+  const ys = niceStep(v.y1 - v.y0, H/70), yMinor = ys/5;
+  const axY = Math.min(Math.max(sy(0), 0), H - 1);
+  ctx.lineWidth = 1;
+  const xTicks = [];
+  if (logx()) {
+    for (let k = Math.floor(v.x0); k <= Math.ceil(v.x1); k++) {
+      for (let m = 1; m < 10; m++) { const u = k + Math.log10(m); if (u < v.x0 || u > v.x1) continue;
+        line(u, m === 1 ? "#d6d6d6" : "#f0f0f0", true); if (m === 1) xTicks.push([u, fmtW(Math.pow(10,k))]); }
+    }
+  } else {
+    const xs = niceStep(v.x1 - v.x0, W/90);
+    for (let x = Math.ceil(v.x0/(xs/5))*(xs/5); x <= v.x1; x += xs/5) line(x, "#f0f0f0", true);
+    for (let x = Math.ceil(v.x0/xs)*xs; x <= v.x1; x += xs) { line(x, "#d6d6d6", true); xTicks.push([x, state.mode === "dose" ? fmtY(x, xs) : fmtW(x)]); }
+  }
+  for (let y = Math.ceil(v.y0/yMinor)*yMinor; y <= v.y1; y += yMinor) line(y, "#f0f0f0", false);
+  for (let y = Math.ceil(v.y0/ys)*ys; y <= v.y1; y += ys) line(y, Math.abs(y) < ys/1e6 ? "#555" : "#d6d6d6", false);
+  function line(val, col, vert){ ctx.strokeStyle = col; ctx.beginPath();
+    if (vert) { const X = (val - v.x0)/(v.x1-v.x0)*W; ctx.moveTo(X,0); ctx.lineTo(X,H); }
+    else { const Y = sy(val); ctx.moveTo(0,Y); ctx.lineTo(W,Y); } ctx.stroke(); }
+  // y-axis line (left edge or x=0)
+  const axX = logx() ? 0 : Math.min(Math.max((0 - v.x0)/(v.x1-v.x0)*W, 0), W-1);
+  ctx.strokeStyle = "#555"; ctx.beginPath(); ctx.moveTo(axX,0); ctx.lineTo(axX,H); ctx.stroke();
+  // labels
+  ctx.font = "12px -apple-system, Arial"; ctx.fillStyle = "#444"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+  const labY = Math.min(axY + 4, H - 34);
+  for (const [u, s] of xTicks) { const X = (u - v.x0)/(v.x1-v.x0)*W; if (X < 20 || X > W-20) continue; halo(s, X, labY); }
+  ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  for (let y = Math.ceil(v.y0/ys)*ys; y <= v.y1; y += ys) { const Y = sy(y); if (Y < 10 || Y > H-12) continue; halo(fmtY(y, ys), axX + 5, Y); }
+  function halo(s, X, Y){ ctx.lineWidth = 3; ctx.strokeStyle = "#fff"; ctx.strokeText(s, X, Y); ctx.fillText(s, X, Y); }
+  // series
+  for (const s of seriesNow()) {
+    ctx.strokeStyle = ctx.fillStyle = s.e.c; ctx.lineWidth = 2.5; ctx.lineJoin = "round";
+    if (s.fn) {
+      ctx.beginPath(); let pen = false;
+      for (let X = 0; X <= W; X += 2) { const x = itx(v.x0 + X/W*(v.x1-v.x0)); let y; try { y = s.fn(x); } catch(_) { y = NaN; }
+        if (!isFinite(y)) { pen = false; continue; } const Y = sy(y); if (pen) ctx.lineTo(X,Y); else ctx.moveTo(X,Y); pen = true; }
+      ctx.stroke(); continue;
+    }
+    const P = s.pts.filter(p => !logx() || p[0] > 0);
+    if (!s.p.scatter) { ctx.beginPath(); P.forEach((p,i)=>{ const X = sx(p[0]), Y = sy(p[1]); i ? ctx.lineTo(X,Y) : ctx.moveTo(X,Y); }); ctx.stroke(); }
+    if (s.p.dots || P.length < 12) { for (const p of P) { ctx.beginPath(); ctx.arc(sx(p[0]), sy(p[1]), s.p.scatter ? 3.5 : 4, 0, 7); ctx.globalAlpha = s.p.scatter ? .55 : 1; ctx.fill(); ctx.globalAlpha = 1; } }
+  }
+  $("#axisname").textContent = state.mode === "time" ? "across: words the AI has read so far" : "across: background facts a town had (dose)    up: quiz score %";
+}
+
+// ---------- mouse ----------
+let drag = null;
+cv.addEventListener("mousedown", ev => { drag = { x:ev.clientX, y:ev.clientY, v:{...views[state.mode]} }; cv.classList.add("drag"); });
+addEventListener("mouseup", () => { drag = null; cv.classList.remove("drag"); });
+addEventListener("mousemove", ev => {
+  const r = cv.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top;
+  if (drag) { const v = views[state.mode], o = drag.v;
+    const dx = (ev.clientX - drag.x)/W*(o.x1-o.x0), dy = (ev.clientY - drag.y)/H*(o.y1-o.y0);
+    v.x0 = o.x0 - dx; v.x1 = o.x1 - dx; v.y0 = o.y0 + dy; v.y1 = o.y1 + dy; draw(); tip.style.display = "none"; return; }
+  if (mx < 0 || my < 0 || mx > W || my > H) { tip.style.display = "none"; return; }
+  let best = null, bd = 14;
+  for (const s of seriesNow()) {
+    if (s.fn) { const v = views[state.mode]; const x = itx(v.x0 + mx/W*(v.x1-v.x0)); let y; try { y = s.fn(x); } catch(_){ continue; }
+      const d = Math.abs(sy(y) - my); if (isFinite(y) && d < bd) { bd = d; best = { s, x, y }; } continue; }
+    for (const p of s.pts) { if (logx() && p[0] <= 0) continue; const d = Math.hypot(sx(p[0]) - mx, sy(p[1]) - my); if (d < bd) { bd = d; best = { s, x:p[0], y:p[1] }; } }
+  }
+  if (!best) { tip.style.display = "none"; return; }
+  const xs = state.mode === "dose" ? `dose ${best.x}` : `after ${fmtW(best.x)} words`;
+  tip.innerHTML = `<b style="color:${best.s.e.c}">${best.s.p.label}</b><br>${xs}: <b>${best.y.toFixed(2)}${/%|towns/.test(best.s.p.label) ? "%" : ""}</b>`;
+  tip.style.display = "block"; tip.style.left = (ev.clientX + 14) + "px"; tip.style.top = (ev.clientY + 12) + "px";
+});
+cv.addEventListener("wheel", ev => {
+  ev.preventDefault();
+  const v = views[state.mode], r = cv.getBoundingClientRect();
+  const k = Math.exp(ev.deltaY * 0.0015), fx = (ev.clientX - r.left)/W, fy = 1 - (ev.clientY - r.top)/H;
+  const cx = v.x0 + fx*(v.x1-v.x0), cy = v.y0 + fy*(v.y1-v.y0);
+  const zx = !ev.altKey || ev.shiftKey, zy = !ev.shiftKey;   // shift = only across, alt = only up
+  if (zx) { v.x0 = cx - (cx-v.x0)*k; v.x1 = cx + (v.x1-cx)*k; }
+  if (zy) { v.y0 = cy - (cy-v.y0)*k; v.y1 = cy + (v.y1-cy)*k; }
+  draw();
+}, { passive:false });
+
+// ---------- controls ----------
+function setMode(m){ state.mode = m; save(); document.querySelectorAll("#mode button").forEach(b=>b.classList.toggle("on", b.dataset.m === m));
+  $("#scale").style.visibility = m === "time" ? "visible" : "hidden"; updateNotes(); draw(); }
+document.querySelectorAll("#mode button").forEach(b => b.onclick = () => setMode(b.dataset.m));
+document.querySelectorAll("#scale button").forEach(b => b.onclick = () => { state.log = b.dataset.s === "log"; save();
+  document.querySelectorAll("#scale button").forEach(x=>x.classList.toggle("on", x === b)); views.time = null; draw(); });
+$("#home").onclick = () => { views[state.mode] = null; draw(); };
+$("#reset").onclick = () => { state = { exprs: DEFAULTS.map((t,i)=>({ t, on:true, c:COLORS[i % COLORS.length] })), mode:"time", log:true }; views.time = views.dose = null; save(); renderList(); setMode("time"); };
+$("#helpbtn").onclick = () => help.style.display = "flex";
+help.onclick = ev => { if (ev.target === help) help.style.display = "none"; };
+$("#runnames").textContent = RUNS.join(", ");
+const pick = $("#pick");
+const PICKS = [];
+for (const r of RUNS) PICKS.push(`loss(${r})`);
+PICKS.push("word(dog)", "word(ball)", "word(mommy)", "word(the)", "vocab(main_s0)");
+for (const r of RUNS) PICKS.push(`known(${r})`, `unknown(${r})`);
+for (const r of RUNS) PICKS.push(`towns(${r}, c)`);
+PICKS.push("c = 0.25", "y = 20");
+PICKS.forEach(t => { const o = document.createElement("option"); o.value = o.textContent = t; pick.appendChild(o); });
+pick.onchange = () => { if (!pick.value) return; state.exprs.push({ t:pick.value, on:true, c:COLORS[state.exprs.length % COLORS.length] });
+  pick.value = ""; save(); renderList(); const p = state.exprs[state.exprs.length-1].p; if (p && p.x && p.x !== state.mode) setMode(p.x); else draw(); };
+$("#foot").textContent = `Data gathered ${D.built} from ${RUNS.length} runs`;
+document.querySelectorAll("#scale button").forEach(x=>x.classList.toggle("on", (x.dataset.s === "log") === state.log));
+addEventListener("resize", resize);
+renderList(); setMode(location.hash === "#dose" ? "dose" : location.hash === "#time" ? "time" : state.mode); resize();
+</script>
+</body>
+</html>
