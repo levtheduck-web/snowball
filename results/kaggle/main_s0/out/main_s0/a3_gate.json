@@ -1,0 +1,33 @@
+{
+ "amendment": "A3",
+ "checkpoint": 0.25,
+ "cap": 4000,
+ "G1": {
+  "acc_revealed": 0.20815083622593883,
+  "acc_unrevealed": 0.1963169297431136,
+  "diff": 0.01183390648282523,
+  "p_diff_le_0": 0.0445,
+  "p_revealed_le_chance": 0.066,
+  "spearman_rho": 0.06944399774172275,
+  "spearman_p": 0.3285142836751524,
+  "control_a": false,
+  "pass": false
+ },
+ "G2": {
+  "hazard_ratio": 0.914248695438112,
+  "p": 0.061918925541082616,
+  "n": 2333,
+  "learned_share": {
+   "reworded": 0.8676671214188267,
+   "unrelated": 0.8925
+  },
+  "pass": false
+ },
+ "divergence": {
+  "diverged": false,
+  "final_loss": 4.9477,
+  "max_late_smoothed": 5.6058
+ },
+ "gate_pass": false,
+ "seconds": 1.2
+}

@@ -1,0 +1,90 @@
+{
+ "0.25": {
+  "acc_revealed": 0.20815083622593883,
+  "acc_unrevealed": 0.1963169297431136,
+  "diff": 0.01183390648282523,
+  "p_diff_le_0": 0.0445,
+  "p_revealed_le_chance": 0.066,
+  "spearman_rho": 0.06944399774172275,
+  "spearman_p": 0.3285142836751524,
+  "control_a": false,
+  "pass": false
+ },
+ "0.357": {
+  "acc_revealed": 0.21172294099084887,
+  "acc_unrevealed": 0.19259269575982665,
+  "diff": 0.01913024523102222,
+  "p_diff_le_0": 0.0075,
+  "p_revealed_le_chance": 0.012,
+  "spearman_rho": 0.04838910788343192,
+  "spearman_p": 0.4962292660049267,
+  "control_a": true,
+  "pass": false
+ },
+ "0.464": {
+  "acc_revealed": 0.21224739665509626,
+  "acc_unrevealed": 0.19435004642525533,
+  "diff": 0.01789735022984093,
+  "p_diff_le_0": 0.011,
+  "p_revealed_le_chance": 0.012,
+  "spearman_rho": 0.08051277354762441,
+  "spearman_p": 0.2570771632815244,
+  "control_a": true,
+  "pass": false
+ },
+ "0.571": {
+  "acc_revealed": 0.20046891763963398,
+  "acc_unrevealed": 0.19774992262457444,
+  "diff": 0.0027189950150595388,
+  "p_diff_le_0": 0.354,
+  "p_revealed_le_chance": 0.4605,
+  "spearman_rho": -0.0881402739552649,
+  "spearman_p": 0.21457045267156755,
+  "control_a": false,
+  "pass": false
+ },
+ "0.679": {
+  "acc_revealed": 0.21035847270432315,
+  "acc_unrevealed": 0.19909873104302073,
+  "diff": 0.01125974166130242,
+  "p_diff_le_0": 0.09,
+  "p_revealed_le_chance": 0.044,
+  "spearman_rho": -0.058478932438314535,
+  "spearman_p": 0.4107710958336789,
+  "control_a": false,
+  "pass": false
+ },
+ "0.786": {
+  "acc_revealed": 0.20909435153045125,
+  "acc_unrevealed": 0.20208789848344166,
+  "diff": 0.0070064530470095865,
+  "p_diff_le_0": 0.1745,
+  "p_revealed_le_chance": 0.0525,
+  "spearman_rho": -0.05137702919347147,
+  "spearman_p": 0.46998466104428466,
+  "control_a": false,
+  "pass": false
+ },
+ "0.893": {
+  "acc_revealed": 0.21035752603344907,
+  "acc_unrevealed": 0.19816929743113587,
+  "diff": 0.012188228602313195,
+  "p_diff_le_0": 0.0445,
+  "p_revealed_le_chance": 0.033,
+  "spearman_rho": -0.02029567047705507,
+  "spearman_p": 0.7754492222747035,
+  "control_a": true,
+  "pass": false
+ },
+ "1.0": {
+  "acc_revealed": 0.20772514988955504,
+  "acc_unrevealed": 0.19589910244506345,
+  "diff": 0.011826047444491589,
+  "p_diff_le_0": 0.061,
+  "p_revealed_le_chance": 0.086,
+  "spearman_rho": -0.04983266221984112,
+  "spearman_p": 0.48345376694755804,
+  "control_a": false,
+  "pass": false
+ }
+}

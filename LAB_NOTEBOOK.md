@@ -219,3 +219,9 @@ Append-only. Each entry: date, session id, what was decided or found, in plain w
 - G2 FAIL: reworded vs unrelated HR 0.91 (p 0.06): reworded facts are not learned faster than unrelated ones.
 - No divergence (loss 4.95 at the end; it rises late because the curriculum moves to harder text).
 - Decision is the lead's (CHECKPOINT). Nothing else run.
+
+## 2026-12-27 ~16:55: A4 diagnostic: the background facts were never learned
+- Frozen g1() on the background quiz at all 8 checkpoints of main seed 0 (probe files of 36-100% still unopened):
+  revealed accuracy stays 20-21% (chance 20%) from 25% to 100%; dose trend never positive and significant. G1 fails at every checkpoint.
+- Reading fixed in A4: the design does not teach the planted facts to this model. Next design (more mentions first,
+  then a bigger model, per CLAUDE.md 3.7) is the lead's decision and needs a new amendment before its run.
