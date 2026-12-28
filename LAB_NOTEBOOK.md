@@ -239,3 +239,9 @@ Append-only. Each entry: date, session id, what was decided or found, in plain w
   viewer/data.js (not committed); viewer/index.html graphs them. Command: `snowball-graph`.
 - It reads no probe_*.json at all, so main seed 0's probe files of 36%-100% stay unopened (A3/A4).
 - No analysis or pass rule uses it; it is for looking only.
+
+## 2026-12-27 night: A5 practice run (pilot64q, 64 mentions) at 25%: FAIL. Reported to the lead.
+- Frozen g1() via analysis/a5_practice_gate.py (results/kaggle/pilot64q/out/pilot64q/a5_gate.json).
+- Told facts 20.7% vs never-told 19.6% (chance 20%); diff p = 0.087, above-chance p = 0.094, dose trend rho 0.11 (p 0.11).
+  Slightly better than 8 mentions (rho 0.07) but not a pass. No divergence (loss 3.66 at step 550).
+- Per A5: fail -> bigger model, as a new amendment. That is the lead's decision (CHECKPOINT). Nothing else launched.
