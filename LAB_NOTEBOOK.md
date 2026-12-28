@@ -210,3 +210,12 @@ Append-only. Each entry: date, session id, what was decided or found, in plain w
   (~/Desktop/snowball-reading-colab.ipynb); only the output folder differs. The Kaggle retry stays as a backup.
 - Chain study: moved to Lightning AI as a notebook (~/Desktop/snowball-chain-lightning.ipynb), same packed script;
   its Kaggle retry loop was stopped so it is not run twice.
+
+## 2026-12-27 16:30: A3 gate on main seed 0's 25% checkpoint: FAIL. Stopped; reported to the lead.
+- The Kaggle session was faster than estimated and finished all 8 checkpoints (16:19). Per A3, only the 25% files were
+  read for the gate (analysis/a3_gate.py, frozen g1/g2 from analysis/pilot_gate.py). Later checkpoints are NOT analysed.
+- G1 FAIL: background facts at 25%: revealed 20.8% vs unrevealed 19.6% (chance 20%), diff p = 0.045, above-chance p = 0.066,
+  dose trend rho 0.07 (p 0.33). The model has not learned the planted background facts at this point.
+- G2 FAIL: reworded vs unrelated HR 0.91 (p 0.06): reworded facts are not learned faster than unrelated ones.
+- No divergence (loss 4.95 at the end; it rises late because the curriculum moves to harder text).
+- Decision is the lead's (CHECKPOINT). Nothing else run.
