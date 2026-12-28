@@ -1,0 +1,22 @@
+{
+ "description": "A5 practice run: main schedule on curriculum64 (64 mentions per fact), stopped at 25% of its 2358 steps (step 590). Background quiz at 25% only; no probe items. Pass = frozen g1().",
+ "data": "curriculum64.txt",
+ "cdi": "cdi_contexts.jsonl",
+ "seed": 0,
+ "snapshots": [
+  0.25
+ ],
+ "probe_at": [],
+ "train_args": [
+  "--max_steps",
+  "590"
+ ],
+ "probe_args": [
+  "--cap",
+  "4000",
+  "--quiz_every",
+  "20"
+ ],
+ "session_seconds": 41400,
+ "save_margin_seconds": 900
+}
